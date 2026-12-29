@@ -1,0 +1,892 @@
+<!doctype html>
+<html lang="pl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Analiza konkurencji · E-commerce · Pako Lorente</title>
+<!-- Makieta rozwiązania dla POT-75 (PRJ-18). Źródło: pomysł i brief POT-75 (14/14), 22.12.2026, ustalenia z weekly 28.12.2026.
+     PRAWDZIWE: asortyment i ceny ze sklepów PL i LT (asortyment.js), obecność marek w kanałach, 22.12.2026. PRAWDZIWE też: ceny 4 konkurentów w PL dla 3 kategorii (konkurencja.js, z Prototyp/analiza.py). WYMYŚLONE, oznaczone w makiecie: reszta cen konkurencji, marże, nasze ceny na marketplace'ach. Styl: jak makieta POT-65. -->
+<link rel="icon" href="marka/favicon.png">
+<style>
+@font-face{font-family:"Pako Lorente Sans";src:url(marka/Pako-Lorente-Sans-Regular.otf) format("opentype");font-weight:400;font-display:block}
+@font-face{font-family:"DM Sans";src:url(marka/DMSans-latin-ext.woff2) format("woff2");font-weight:100 1000;font-display:block;
+  unicode-range:U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+0304,U+0308,U+0329,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C0,U+2113,U+2C60-2C7F,U+A720-A7FF}
+@font-face{font-family:"DM Sans";src:url(marka/DMSans-latin.woff2) format("woff2");font-weight:100 1000;font-display:block;
+  unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
+
+/* ===== TOKENY PAKO LORENTE (jak w pulpicie) ===== */
+:root{
+  --brand:#000; --brand-dk:#333; --brand-2:#777; --brand-3:#10AC82; --on-brand:#fff;
+  --bg:#F4F4F4; --surface:#fff; --surface-2:#F1F1F1;
+  --border:#DDD; --border-strong:#999;
+  --text:#000; --text-2:#777; --text-3:#999; --silver:#C4C7C8;
+  --ok:#38B759; --ok-bg:#EEF8F0; --warn:#B08A2E; --warn-bg:#F8F3E6; --err:#E35C5C; --err-bg:#FCEEEE;
+  --info:#333; --info-bg:#F1F1F1;
+  --font:"DM Sans",sans-serif; --font-naglowek:"Pako Lorente Sans","DM Sans",sans-serif;
+  --menu:260px; --menu-bg:#000; --menu-hover:#1A1A1A; --menu-active:#222; --menu-line:#333; --touch:44px; --text-scale:1; --font-heading:var(--font-naglowek); --ease:cubic-bezier(.2,.8,.2,1);
+}
+*{box-sizing:border-box;border-radius:0}
+html,body{margin:0;height:100%}
+body{background:var(--bg);color:var(--text);font:500 14px/1.45 var(--font);font-variant-numeric:tabular-nums;-webkit-font-smoothing:antialiased}
+button,input,select{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:2px solid var(--text);outline-offset:2px}
+[hidden]{display:none!important}
+h1,h2,h3,h4{font-family:var(--font-naglowek);font-weight:400;text-transform:uppercase;letter-spacing:.05em;margin:0}
+.caps{text-transform:uppercase;letter-spacing:.08em;font-size:11px;font-weight:600}
+.muted{color:var(--text-2)}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+
+/* ===== powłoka: menu boczne | treść | panel ===== */
+.app{display:grid;grid-template-columns:var(--menu) 1fr;min-height:100vh}
+/* menu jak w aplikacji (static/css/shell-sidebar.css) */
+@media (min-width:901px){html.menu-collapsed{--menu:60px}}
+.phone-bar,.menu-backdrop{display:none}
+
+.side-menu{flex:none;width:var(--menu);background:var(--menu-bg);color:var(--border);padding:12px 10px;display:flex;flex-direction:column;gap:2px;overflow-y:auto;overflow-x:hidden;position:sticky;top:0;height:100vh}
+.side-menu svg{width:20px;height:20px;flex:none}
+.side-menu .label{min-width:0;overflow-wrap:anywhere}
+.side-menu .brand-row{display:flex;align-items:flex-start;gap:6px;margin-bottom:10px}
+.side-menu .brand{flex:1;min-width:0;display:flex;flex-direction:column;align-items:flex-start;gap:8px;color:var(--on-brand);font:400 .6875rem var(--font-heading);letter-spacing:.24em;
+  text-transform:uppercase;padding:10px 10px 12px;border-bottom:1px solid var(--menu-line);text-decoration:none;white-space:nowrap}
+.side-menu .brand img{width:100%;max-width:180px;height:auto;display:block}
+.side-menu .collapse{flex:none;background:transparent;border:1px solid var(--menu-line);color:var(--text-3);width:28px;height:28px;padding:3px;display:grid;place-items:center}
+.side-menu .collapse:hover{background:var(--menu-hover);color:var(--on-brand)}
+.side-menu .collapse svg{width:16px;height:16px;transition:transform .18s var(--ease)}
+
+.side-menu .modules{position:relative;margin:4px 0 10px}
+.side-menu .module-switch{all:unset;box-sizing:border-box;cursor:pointer;display:flex;align-items:center;gap:10px;width:100%;padding:8px 10px;border:1px solid var(--menu-line);color:var(--on-brand)}
+.side-menu .module-switch:hover,.side-menu .module-switch[aria-expanded=true]{background:var(--menu-hover)}
+.side-menu .module-switch:focus-visible{outline:2px solid var(--on-brand);outline-offset:1px}
+.side-menu .module-switch .label{flex:1;display:flex;flex-direction:column;gap:1px}
+.side-menu .module-switch small{font:400 .5625rem var(--font-heading);letter-spacing:.16em;text-transform:uppercase;color:var(--text-2)}
+.side-menu .module-switch b{font:400 .75rem var(--font-heading);letter-spacing:.08em;text-transform:uppercase}
+.side-menu .module-switch svg:last-child{width:14px;height:14px;transition:transform .18s var(--ease)}
+.side-menu .module-switch[aria-expanded=true] svg:last-child{transform:rotate(180deg)}
+.side-menu .module-list{position:absolute;left:0;right:0;top:calc(100% + 2px);z-index:30;display:flex;flex-direction:column;background:var(--menu-bg);border:1px solid var(--menu-line)}
+.side-menu .module-list a{display:flex;flex-direction:column;gap:2px;padding:9px 12px;color:var(--text-3);text-decoration:none;border-left:3px solid transparent}
+.side-menu .module-list a+a{border-top:1px solid var(--menu-active)}
+.side-menu .module-list a:hover,.side-menu .module-list a:focus-visible{background:var(--menu-hover);color:var(--on-brand);outline:none}
+.side-menu .module-list a[aria-current=true]{color:var(--on-brand);border-left-color:var(--on-brand)}
+.side-menu .module-list b{font:400 .75rem var(--font-heading);letter-spacing:.08em;text-transform:uppercase}
+.side-menu .module-list small{font-size:.6875rem;color:var(--text-2)}
+
+.side-menu .views{display:flex;flex-direction:column;gap:2px}
+.side-menu .views a{display:flex;align-items:center;gap:10px;color:var(--text-3);text-decoration:none;padding:8px 10px;font-size:.75rem;font-weight:500;letter-spacing:.08em;text-transform:uppercase;white-space:nowrap}
+.side-menu .views a svg{opacity:.75}
+.side-menu .views a:hover{background:var(--menu-hover);color:var(--on-brand)}
+.side-menu .views a[aria-current=page]{background:var(--menu-active);color:var(--on-brand);font-weight:700;box-shadow:inset 3px 0 0 var(--on-brand)}
+.side-menu .views a[aria-current=page] svg{opacity:1}
+
+.side-menu .menu-foot{margin-top:auto;display:flex;flex-direction:column;gap:2px;padding-top:8px;border-top:1px solid var(--menu-line)}
+.side-menu .menu-foot .status-line{padding:0 10px;color:var(--text-2)}
+.side-menu .menu-foot .status-line.busy{color:var(--on-brand)}
+.side-menu .menu-foot > .label{padding:4px 10px}
+.side-menu .text-scale{border-color:var(--menu-line)}
+.side-menu .text-scale button{background:transparent;color:var(--text-3)}
+.side-menu .text-scale button+button{border-left-color:var(--menu-line)}
+.side-menu .text-scale button[aria-pressed=true]{background:var(--on-brand);color:var(--brand)}
+.side-menu .menu-link{all:unset;box-sizing:border-box;cursor:pointer;display:flex;align-items:center;gap:10px;width:100%;padding:8px 10px;color:var(--text-3);font-size:.6875rem;
+  font-weight:500;letter-spacing:.08em;text-transform:uppercase;white-space:nowrap;position:relative}
+.side-menu .menu-link:hover{background:var(--menu-hover);color:var(--on-brand)}
+.side-menu .menu-link:focus-visible{outline:2px solid var(--on-brand);outline-offset:1px}
+.side-menu .menu-link svg{opacity:.75}
+.side-menu .logout{margin:0}
+.side-menu .logout .label{display:flex;flex-direction:column;gap:2px}
+.side-menu .logout small{font-size:.6875rem;font-weight:400;letter-spacing:0;text-transform:none;color:var(--text-2);overflow:hidden;text-overflow:ellipsis}
+.side-menu .switch{margin-left:auto;flex:none;width:30px;height:16px;background:var(--menu-line);position:relative;transition:background .15s}
+.side-menu .switch::after{content:"";position:absolute;top:2px;left:2px;width:12px;height:12px;background:var(--text-3);transition:transform .15s var(--ease)}
+.side-menu [aria-checked=true] .switch{background:var(--on-brand)}
+.side-menu [aria-checked=true] .switch::after{transform:translateX(14px);background:var(--brand)}
+
+@media (min-width:901px){
+  html.menu-collapsed .side-menu{padding:12px 8px}
+  html.menu-collapsed .side-menu .label{display:none}
+  html.menu-collapsed .side-menu .brand-row{flex-direction:column;align-items:center}
+  html.menu-collapsed .side-menu .brand{padding:6px;align-items:center}
+  html.menu-collapsed .side-menu .brand img{display:none}
+  html.menu-collapsed .side-menu .brand::before{content:"PL";font:400 .8125rem var(--font-heading);letter-spacing:.1em}
+  html.menu-collapsed .side-menu .collapse svg{transform:rotate(180deg)}
+  html.menu-collapsed .side-menu :is(.views a,.menu-link,.module-switch){justify-content:center;padding:9px 0}
+  html.menu-collapsed .side-menu .module-switch svg:last-child{display:none}
+  html.menu-collapsed .side-menu .module-list{left:calc(100% + 6px);right:auto;top:0;width:230px}
+  html.menu-collapsed .side-menu .module-list .label{display:block}
+  html.menu-collapsed .side-menu .switch{position:absolute;top:5px;right:9px;width:8px;height:8px;margin:0}
+  html.menu-collapsed .side-menu .switch::after{display:none}
+}
+
+@media (max-width:900px){
+  .phone-bar{display:flex;flex:none;align-items:center;gap:4px;height:calc(48px + env(safe-area-inset-top,0px));padding:env(safe-area-inset-top,0px) 6px 0 2px;background:var(--menu-bg);
+    color:var(--on-brand);border-bottom:1px solid var(--menu-line)}
+  .menu-btn,.phone-agent{flex:none;display:grid;place-items:center;width:var(--touch);height:var(--touch);border:0;background:none;color:inherit}
+  .menu-btn svg,.phone-agent svg{width:22px;height:22px}
+  .phone-title{flex:1;min-width:0;display:grid;line-height:1.2}
+  .phone-title small{font:400 .5625rem var(--font-heading);letter-spacing:.16em;text-transform:uppercase;color:var(--text-3);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .phone-title b{font:400 .8125rem var(--font-heading);letter-spacing:.06em;text-transform:uppercase;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .side-menu{position:fixed;top:0;left:0;bottom:0;z-index:80;width:min(86vw,320px);height:100dvh;overscroll-behavior:contain;
+    padding:calc(12px + env(safe-area-inset-top,0px)) 10px calc(12px + env(safe-area-inset-bottom,0px));border-right:1px solid var(--menu-line);
+    transform:translateX(-101%);visibility:hidden;transition:transform .22s var(--ease),visibility 0s .22s}
+  html.menu-open .side-menu{transform:none;visibility:visible;transition:transform .22s var(--ease)}
+  .menu-backdrop{display:block;position:fixed;inset:0;z-index:79;background:rgb(0 0 0 / .55);opacity:0;pointer-events:none;transition:opacity .2s}
+  html.menu-open .menu-backdrop{opacity:1;pointer-events:auto}
+  .side-menu .collapse{display:none}
+  .side-menu :is(.views a,.menu-link,.module-switch){min-height:var(--touch);font-size:.8125rem}
+}
+@media (min-width:901px){html.menu-collapsed .side-menu{overflow:visible;z-index:30}}
+.side-menu .tour-btn{display:flex;flex:none;align-items:center;justify-content:center;gap:8px;width:100%;min-height:40px;margin:2px 0 6px;padding:8px 10px;border:1px solid #fff;background:#fff;color:#000;font-size:.75rem;font-weight:700;letter-spacing:.08em;text-transform:uppercase}
+.side-menu .tour-btn svg{width:16px;height:16px}.side-menu .tour-btn small{font-size:.6875rem;font-weight:500;letter-spacing:0;text-transform:none;color:var(--text-2)}
+.side-menu .tour-btn:hover{background:#000;color:#fff}.side-menu .tour-btn:hover small{color:var(--silver)}.side-menu .tour-btn:focus-visible{outline:2px solid #fff;outline-offset:2px}
+@media(max-width:900px){.side-menu .tour-btn{min-height:var(--touch)}}
+.side-menu a:focus-visible{outline:2px solid #fff;outline-offset:1px}
+.side-menu .menu-link[aria-current=true]{background:var(--menu-active);color:#fff;box-shadow:inset 3px 0 0 #fff}
+.text-scale{display:inline-flex;border:1px solid var(--menu-line)}.text-scale button{border:0;min-height:28px;padding:4px 11px;font-size:11px;font-weight:700}.text-scale button+button{border-left:1px solid var(--menu-line)}
+main .stopka{margin-top:32px;padding-top:12px;border-top:1px solid var(--border);font-size:11px;color:var(--text-2);line-height:1.5}main{zoom:var(--text-scale)}
+
+main{min-width:0;padding:22px 26px 60px}
+.pasek{display:flex;align-items:flex-end;justify-content:space-between;gap:16px;margin-bottom:16px;flex-wrap:wrap}
+.pasek h1{font-size:22px}
+.pasek .pod{color:var(--text-2);font-size:13px;margin-top:4px}
+.demo{display:inline-block;border:1px solid var(--border-strong);background:#fff;padding:2px 8px;font-size:10px;letter-spacing:.12em;text-transform:uppercase;font-weight:700;color:var(--text-2)}
+
+/* ===== komponenty pulpitu ===== */
+.card{background:var(--surface);border:1px solid var(--border);padding:14px 16px;margin-bottom:14px}
+.card h3{font-size:13px;margin-bottom:10px;display:flex;justify-content:space-between;gap:8px;align-items:center}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;border:1px solid var(--brand);background:#fff;color:var(--brand);
+  padding:5px 14px;min-height:32px;font-weight:600;font-size:11.5px;letter-spacing:.08em;text-transform:uppercase;white-space:nowrap;text-decoration:none}
+.btn:hover,.btn.glowny{background:var(--brand);color:var(--on-brand)}
+.btn.glowny:hover{background:var(--brand-dk)}
+.btn.maly{min-height:26px;padding:2px 10px;font-size:10.5px}
+.btn.cichy{border-color:var(--border);color:var(--text-2)}
+.btn.cichy:hover{background:var(--surface-2);color:var(--text);border-color:var(--border-strong)}
+.pill{display:inline-flex;align-items:center;gap:5px;border:1px solid var(--border-strong);background:#fff;padding:1px 7px;font-size:10px;font-weight:700;
+  letter-spacing:.08em;text-transform:uppercase;white-space:nowrap;color:#000}
+.pill.err{border-color:var(--err);background:var(--err-bg)} .pill.warn{border-color:var(--warn);background:var(--warn-bg)}
+.pill.ok{border-color:var(--ok);background:var(--ok-bg)} .pill.ciemna{background:#000;border-color:#000;color:#fff}
+.banner{padding:9px 12px;font-size:13px;margin-bottom:14px;background:var(--info-bg);border-left:4px solid var(--info)}
+.banner.ok{background:var(--ok-bg);border-left-color:var(--ok)} .banner.warn{background:var(--warn-bg);border-left-color:var(--warn)}
+.banner b{font-weight:700}
+.seg{display:inline-flex;border:1px solid var(--brand)}
+.seg button{border:0;background:#fff;padding:5px 12px;font-size:11px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;border-left:1px solid var(--brand)}
+.seg button:first-child{border-left:0}
+.seg button[aria-pressed="true"]{background:#000;color:#fff}
+.tbl{width:100%;border-collapse:collapse;font-size:13px}
+.tbl th{text-align:left;font-size:10.5px;letter-spacing:.09em;text-transform:uppercase;color:var(--text-2);font-weight:700;padding:8px 10px;border-bottom:1px solid var(--brand);white-space:nowrap}
+.tbl th.sort{cursor:pointer;user-select:none} .tbl th.sort:hover{color:#000}
+.tbl td{padding:9px 10px;border-bottom:1px solid var(--border);vertical-align:top}
+.tbl tr:hover td{background:#FAFAFA}
+.tbl .num{text-align:right;white-space:nowrap}
+.kv{display:grid;grid-template-columns:120px 1fr;gap:5px 10px;font-size:13px;margin:0}
+.kv dt{color:var(--text-2)} .kv dd{margin:0;font-weight:600}
+
+/* ===== liczniki ===== */
+.liczniki{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));border:1px solid var(--border);background:#fff;margin-bottom:14px}
+.licznik{padding:14px 16px;border-left:1px solid var(--border)}
+.licznik:first-child{border-left:0;background:#000;color:#fff}
+.licznik .caps{color:var(--text-2)} .licznik:first-child .caps{color:var(--silver)}
+.licznik .wart{font-family:var(--font-naglowek);font-size:28px;line-height:1.1;margin-top:6px}
+.licznik .op{font-size:12px;color:var(--text-2);margin-top:2px}
+.licznik:first-child .op{color:var(--silver)}
+.licznik .op b{color:var(--text)} .licznik:first-child .op b{color:#fff}
+
+/* ===== lista ważnych ===== */
+.uklad{display:grid;grid-template-columns:minmax(0,1fr) 380px;gap:14px;align-items:start}
+.filtry{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px}
+.filtry button{border:1px solid var(--border);background:#fff;padding:4px 10px;font-size:11px;font-weight:600;letter-spacing:.07em;text-transform:uppercase}
+.filtry button span{color:var(--text-3);margin-left:4px}
+.filtry button[aria-pressed="true"]{border-color:#000;background:#000;color:#fff}
+.filtry button[aria-pressed="true"] span{color:var(--silver)}
+.grupa{margin-bottom:16px}
+.grupa > h4{font-size:12px;padding:0 0 6px;border-bottom:1px solid #000;display:flex;gap:8px;align-items:center}
+.grupa > h4 .ile{font-family:var(--font);font-weight:700;color:var(--text-2);letter-spacing:.06em;font-size:11px}
+.mail{display:grid;grid-template-columns:4px minmax(0,1fr) auto;gap:0 12px;background:#fff;border:1px solid var(--border);border-top:0;cursor:pointer;transition:background .15s}
+.grupa > h4 + .mail{border-top:1px solid var(--border)}
+.mail:hover{background:#FAFAFA}
+.mail[aria-selected="true"]{box-shadow:inset 0 0 0 2px #000}
+.mail .pas{background:var(--silver)} .mail.pilne .pas{background:var(--err)} .mail.wkrotce .pas{background:var(--warn)}
+.mail .tresc{padding:10px 0;min-width:0}
+.mail .od{font-size:12px;color:var(--text-2);display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.mail .od b{color:#000;font-weight:700}
+.mail .temat{font-weight:700;margin:2px 0 3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.mail .dlaczego{font-size:12px;color:var(--text-2)}
+.mail .dlaczego::before{content:"Dlaczego ważne: ";color:var(--text-3);text-transform:uppercase;letter-spacing:.07em;font-size:10px;font-weight:700}
+.mail .prawa{padding:10px 12px 10px 0;text-align:right;display:flex;flex-direction:column;align-items:flex-end;gap:6px}
+.mail .kiedy{font-size:12px;color:var(--text-2);white-space:nowrap}
+.pusto{padding:30px;text-align:center;color:var(--text-2);background:#fff;border:1px dashed var(--border-strong)}
+
+/* ===== panel szczegółów ===== */
+.detal{position:sticky;top:22px;background:#fff;border:1px solid var(--border)}
+.detal .gora{padding:14px 16px;border-bottom:1px solid var(--border)}
+.detal .gora h3{font-size:14px;line-height:1.35;margin:6px 0 4px;text-transform:none;letter-spacing:.01em}
+.detal .sekcja{padding:12px 16px;border-bottom:1px solid var(--border)}
+.detal .sekcja h4{font-size:11px;margin-bottom:8px;color:var(--text-2)}
+.detal .cytat{font-size:13px;line-height:1.5;border-left:3px solid var(--silver);padding:2px 0 2px 10px;color:#222}
+.detal .cytat mark{background:#000;color:#fff;padding:0 3px}
+.detal .akcje{padding:12px 16px;display:flex;flex-wrap:wrap;gap:6px}
+.detal .zal{display:flex;gap:10px;align-items:center;border:1px solid var(--border);padding:8px 10px;font-size:12px}
+.detal .zal .ik{width:30px;height:36px;border:1px solid #000;display:grid;place-items:center;font-size:9px;font-weight:700;letter-spacing:.06em}
+.detal .puste{padding:40px 20px;text-align:center;color:var(--text-2);font-size:13px}
+
+/* ===== faktury ===== */
+.suma{display:flex;gap:0;border:1px solid var(--border);background:#fff;margin-bottom:14px}
+.suma > div{padding:12px 16px;border-left:1px solid var(--border);flex:1}
+.suma > div:first-child{border-left:0}
+.suma .wart{font-family:var(--font-naglowek);font-size:20px;margin-top:4px}
+
+/* ===== szukaj ===== */
+.szukajka{display:flex;border:1px solid #000;background:#fff}
+.szukajka input{flex:1;border:0;padding:12px 14px;font-size:15px;outline:none;min-width:0}
+.szukajka .btn{border:0;border-left:1px solid #000;min-height:auto}
+.podpowiedzi{display:flex;gap:6px;flex-wrap:wrap;margin:10px 0 16px}
+.podpowiedzi button{border:1px dashed var(--border-strong);background:transparent;padding:4px 10px;font-size:12px;color:var(--text-2)}
+.podpowiedzi button:hover{border-style:solid;color:#000;border-color:#000}
+.zrozumialem{font-size:12px;color:var(--text-2);margin-bottom:10px;display:flex;gap:6px;flex-wrap:wrap;align-items:center}
+
+/* ===== reguły ===== */
+.reguly{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+.regula .lista{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.tag{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--border-strong);padding:3px 8px;font-size:12px;background:#fff}
+.tag button{border:0;background:none;padding:0;color:var(--text-3);font-size:14px;line-height:1}
+.tag button:hover{color:#000}
+.przel{position:relative;width:38px;height:20px;border:1px solid #000;background:#fff;flex:none}
+.przel::after{content:"";position:absolute;top:2px;left:2px;width:14px;height:14px;background:#000;transition:transform .15s var(--ease)}
+.przel[aria-pressed="true"]{background:#000}
+.przel[aria-pressed="true"]::after{background:#fff;transform:translateX(18px)}
+.wiersz-reg{display:flex;align-items:center;gap:10px}
+.dodaj{display:flex;gap:6px;margin-top:10px}
+.dodaj input{flex:1;border:1px solid var(--border-strong);padding:5px 8px;font-size:13px;min-width:0}
+
+/* ===== o rozwiązaniu ===== */
+.kroki{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));border:1px solid #000;background:#fff}
+.krok{padding:14px;border-left:1px solid var(--border);position:relative}
+.krok:first-child{border-left:0}
+.krok .nr{font-family:var(--font-naglowek);font-size:22px}
+.krok h4{font-size:11.5px;margin:6px 0 6px}
+.krok p{margin:0;font-size:12.5px;color:#333}
+.krok.czlowiek{background:#000;color:#fff} .krok.czlowiek p{color:var(--silver)}
+.dwie{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+.lista-pkt{margin:0;padding:0;list-style:none;font-size:13px}
+.lista-pkt li{padding:7px 0;border-bottom:1px solid var(--border);display:flex;gap:10px}
+.lista-pkt li:last-child{border-bottom:0}
+.lista-pkt li > span:first-child{flex:none;width:18px;color:var(--text-3);font-weight:700}
+/* ===== opcje AI ===== */
+.opcje{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));border:1px solid #000;background:#fff}
+.opcja{padding:14px;border-left:1px solid var(--border);display:flex;flex-direction:column;gap:10px;min-width:0}
+.opcja:first-child{border-left:0}
+.glowa-op{display:flex;gap:10px;align-items:flex-start}
+.glowa-op .litera{flex:none;width:30px;height:30px;display:grid;place-items:center;background:#000;color:#fff;font-family:var(--font-naglowek);font-size:15px}
+.glowa-op h4{font-size:12px;margin:2px 0 3px}
+.glowa-op .muted{font-size:12px}
+.opcja .gdzie{font-size:12.5px;background:var(--surface-2);padding:8px 10px;border-left:3px solid #000}
+.opcja .gdzie .caps{display:block;color:var(--text-2);font-size:10px;margin-bottom:2px}
+.opcja ul{margin:0;padding:0;list-style:none;font-size:12.5px;line-height:1.45}
+.opcja li{padding:3px 0 3px 18px;position:relative}
+.opcja .za li::before{content:"+";position:absolute;left:2px;font-weight:700;color:var(--ok)}
+.opcja .przeciw li::before{content:"−";position:absolute;left:2px;font-weight:700;color:var(--err)}
+.przyp{display:inline-flex}
+.przyp select{border:1px solid #000;border-left:0;background:#fff;padding:0 6px;min-height:32px;font-size:12px;font-weight:600}
+.zakres{display:flex;align-items:center;gap:10px;margin:10px 0 0;font-size:12px;color:var(--text-2);flex-wrap:wrap}
+.filtry button[data-k="odlozone"]{border-style:dashed}
+.filtry button[data-k="odlozone"][aria-pressed="true"]{border-style:solid}
+.suma .wart div + div{margin-top:2px}
+.zrodlo{display:inline-block;font-size:10px;letter-spacing:.06em;text-transform:uppercase;font-weight:700;color:var(--text-3);margin-left:4px}
+
+.toast{position:fixed;left:50%;bottom:22px;transform:translate(-50%,20px);background:#000;color:#fff;padding:10px 16px;font-size:13px;opacity:0;pointer-events:none;transition:opacity .2s,transform .2s var(--ease);z-index:50;max-width:min(560px,90vw)}
+.toast.wid{opacity:1;transform:translate(-50%,0)}
+.toast button{background:none;border:0;color:#fff;text-decoration:underline;margin-left:10px;font-weight:700}
+
+/* ===== DEMO (wzór: Zbieracz app/onboarding/demo.js) — ramka kroku, dymek, okno; zero zaokrągleń, przyciemnienie ramką, nie cieniem ===== */
+:root{--t-ruch:420ms cubic-bezier(.2,.8,.2,1)}
+#tspot{position:fixed;z-index:50;pointer-events:none;box-sizing:content-box;border:9999px solid rgb(0 0 0 / .55);margin:-9999px 0 0 -9999px;
+  left:0;top:0;transition:translate var(--t-ruch),width var(--t-ruch),height var(--t-ruch),opacity .26s;animation:t-tlo .35s ease-out}
+#tspot::after{content:"";position:absolute;inset:0;border:2px solid #fff}
+#tpop{position:fixed;z-index:52;left:0;top:0;width:360px;max-width:calc(100vw - 32px);max-height:calc(100vh - 32px);overflow-y:auto;padding:14px 16px;background:#fff;border:1px solid #000;
+  transition:translate var(--t-ruch),opacity .26s,transform .26s;animation:t-wejscie .3s var(--ease)}
+#tpop h3{margin:10px 0 0;font-size:14px;letter-spacing:.04em}
+#tpop p{margin:6px 0 0;line-height:1.5;font-size:13.5px}
+#tmodal{position:fixed;inset:0;z-index:54;display:flex;align-items:center;justify-content:center;padding:16px;background:rgb(0 0 0 / .55);animation:t-tlo .3s ease-out;transition:opacity .26s}
+#tmodal[hidden],#tpop[hidden],#tspot[hidden]{display:none}
+.t-okno{width:min(480px,100%);max-height:calc(100vh - 32px);overflow-y:auto;padding:20px 22px;background:#fff;border:1px solid #000;animation:t-okno .35s var(--ease)}
+.t-okno h2{margin:0 0 10px;font-size:18px}
+.t-okno p{margin:0 0 8px;line-height:1.5}
+.t-okno ol{margin:4px 0 10px;padding-left:20px;line-height:1.6;font-size:13px}
+.t-hl{border-bottom:2px solid #000}
+.t-cicho{font-size:12px;color:var(--text-2)}
+.t-glowa{display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:11px;color:var(--text-2);letter-spacing:.06em;text-transform:uppercase;font-weight:700}
+.t-postep{height:3px;margin-top:8px;background:var(--border)}
+.t-postep i{display:block;height:100%;background:#000;transition:width .3s var(--ease)}
+.t-stopka{display:flex;align-items:center;gap:8px;margin-top:14px}
+.t-luz{flex:1}
+.t-stopka .btn svg{width:14px;height:14px}
+.t-klaw{font-size:11px;color:var(--text-3);margin-top:8px}
+.t-tresc{animation:t-tresc .3s ease-out}
+#tspot.znika,#tpop.znika,#tmodal.znika{opacity:0} #tpop.znika{transform:translateY(6px) scale(.98)}
+@keyframes t-tlo{from{opacity:0}}
+@keyframes t-wejscie{from{opacity:0;transform:translateY(8px) scale(.98)}}
+@keyframes t-tresc{from{opacity:0;transform:translateY(4px)}}
+@keyframes t-okno{from{opacity:0;transform:translateY(10px) scale(.97)}}
+@media (prefers-reduced-motion:reduce){#tspot,#tpop{transition:opacity .15s!important;animation:t-tlo .15s!important}.t-tresc,.t-okno{animation:t-tlo .15s!important}}
+@media print{#tspot,#tpop,#tmodal{display:none!important}}
+
+@media (max-width:1180px){.uklad{grid-template-columns:1fr}.detal{position:static}.liczniki{grid-template-columns:repeat(3,1fr)}.licznik:nth-child(4){border-left:0}.kroki{grid-template-columns:1fr 1fr}.reguly,.dwie,.opcje{grid-template-columns:1fr}.opcja{border-left:0;border-top:1px solid var(--border)}.opcja:first-child{border-top:0}}
+@media (max-width:900px){#tpop{width:100vw;max-width:none;max-height:min(52dvh,420px);border-width:1px 0 0;padding:14px 16px calc(14px + env(safe-area-inset-bottom,0px))}
+  html.w-demo main{padding-bottom:calc(var(--arkusz,0px) + 20px)}}
+@media (max-width:900px){.app{grid-template-columns:1fr}main{padding:16px}}
+
+/* ===== ANALIZA KONKURENCJI ===== */
+.wybor{display:flex;gap:14px;align-items:flex-end;flex-wrap:wrap;margin-bottom:20px}
+.wybor label{display:grid;gap:4px;min-width:0;max-width:100%;grid-template-columns:minmax(0,1fr)}.wybor .demo{margin-left:auto}
+.wybor select{border:1px solid #000;background:#fff;min-height:36px;padding:0 10px;font-weight:600;max-width:100%}
+.cztery{grid-template-columns:repeat(4,minmax(0,1fr))}.cztery .wart{font-size:20px}.segm .pill,.ak .pill{justify-self:start}
+.card,.licznik{min-width:0}
+.przew{overflow-x:auto;padding:0}.opis{font-size:12px;margin:12px 0 0}
+.pasmo{display:grid;grid-template-columns:130px minmax(0,1fr) 110px;gap:12px;align-items:center;min-height:34px}
+.pasmo .num{text-align:right;font-weight:700}.pasmo.slaba{opacity:.45}
+.tor{position:relative;height:34px}.tor i{position:absolute;top:11px;height:12px;background:var(--silver)}
+.tor b{position:absolute;top:7px;width:5px;height:20px;background:#000;margin-left:-2px}
+.tor u{position:absolute;top:0;bottom:0;border-left:2px dashed var(--err)}
+.os em{position:absolute;bottom:4px;transform:translateX(-50%);font-style:normal;font-weight:700;font-size:12px;white-space:nowrap;color:#B53A3A}
+#trend svg{width:100%;display:block}#trend text{font-size:12px;fill:#777}
+.lin{display:inline-block;width:20px;border-top:3px solid #000;vertical-align:middle}.lin.prz{border-top:2px dashed #777}
+.zasady{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:20px}.zasady label{font-size:13px}.zasady b{float:right}
+.zasady input{width:100%;accent-color:#000;margin-top:8px}
+.prop{display:grid;grid-template-columns:minmax(0,1fr) auto 210px;gap:24px;align-items:center}.prop p{margin:0;font-size:13px;color:#333}
+.liczby{display:flex;gap:22px}.liczby .caps{display:block;color:var(--text-2);font-size:10px}.liczby b{white-space:nowrap}.liczby .duza{font-size:20px;line-height:1.1}
+.ak{display:flex;gap:6px;flex-wrap:wrap;align-items:center;justify-content:flex-end}
+.segm{display:grid;grid-template-columns:150px minmax(0,1fr) 100px;gap:12px;align-items:center;padding:8px 0;border-bottom:1px solid var(--border)}
+.sl{display:flex;align-items:center;gap:8px;font-size:12px;height:20px}.sl i{height:12px;background:var(--silver);flex:none;max-width:calc(100% - 90px)}.sl.my i{background:#000}
+.szukprod{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:8px}.szukprod input,.szukprod select{border:1px solid #000;background:#fff;min-height:36px;padding:0 10px;max-width:100%}.szukprod input{flex:1 1 220px}.tbl a{color:inherit}
+.pill.wym{border:1px dashed #777;background:#f3f3f3;color:#444}.chipy{display:flex;flex-wrap:wrap;gap:8px}.czat{display:grid;gap:10px;margin:16px 0}.dym{max-width:min(640px,92%);padding:10px 14px;border:1px solid var(--border);background:#f3f3f3;overflow-wrap:anywhere}.dym.ja{justify-self:end;background:#000;color:#fff}.dym .caps{display:block;font-size:10px;color:#777;margin-bottom:4px}#k-czyta blockquote{margin:8px 0 14px;padding:12px 14px;border-left:3px solid #000;background:#f3f3f3;font-size:15px}#k-czyta .dwie{margin:0}
+#k-pilot h3,#k-mat h3,#k-podobne h3,#k-udzial h3,#k-omarki h3{flex-wrap:wrap;gap:8px}#k-pilot h3>*,#k-podobne h3>*,#k-mat h3>*{min-width:0;max-width:100%;white-space:normal}@media(min-width:1181px){.kroki.czt{grid-template-columns:repeat(4,minmax(0,1fr))}}.skrot{display:grid;gap:4px}.skrot>div{display:flex;gap:6px;flex-wrap:wrap}.skrot .btn{min-height:36px}.udz{min-width:210px}.udz .sl{white-space:nowrap}#tbl-ud tr.my td{background:var(--bg-2,#f3f3f3)}.wniosek{font-size:15px;margin:0 0 14px;padding:12px 14px;border-left:3px solid #000;background:#f3f3f3}#k-mat .muted,#k-podobne .muted,#k-pilot .muted,#k-udzial .muted,#k-omarki .muted{font-size:12px}
+.lacze{background:none;border:0;padding:0;font:inherit;font-weight:700;text-decoration:underline;cursor:pointer;color:inherit;text-align:left}#tbl-zest .muted,#tbl-por .muted{font-size:11px}#tbl-por tr.my td{background:var(--bg-2,#f3f3f3)}.wlasna{display:flex;gap:6px;align-items:center;font-size:12px;width:100%;justify-content:flex-end}.wlasna input{width:84px;min-height:32px;border:1px solid #000;padding:0 8px;text-align:right;font-weight:600}
+.odcz{display:flex;gap:14px;justify-content:space-between;align-items:center;padding:10px 0;border-bottom:1px solid var(--border);flex-wrap:wrap}
+.szesc{grid-template-columns:repeat(6,minmax(0,1fr))}.szesc .nr{display:flex;align-items:center;justify-content:center;width:32px;height:32px;border:1px solid #000;font-size:15px;line-height:1;margin-bottom:10px}.krok.zrob .nr{background:#000;color:#fff}.ak.lewo{justify-content:flex-start}@media(max-width:1180px){.szesc{grid-template-columns:repeat(3,minmax(0,1fr))}}@media(max-width:600px){.szesc{grid-template-columns:1fr}}.koszty{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px;margin-bottom:14px}.koszty label{display:grid;gap:4px;align-content:end}.koszty input{border:1px solid #000;background:#fff;min-height:36px;padding:0 10px;font-weight:600;width:100%;min-width:0}#ko-wynik{margin:0}@media(max-width:1180px){#tbl-marki td:first-child{min-width:170px}}.szesc .czlowiek .nr{border-color:#fff}#k-agent h3,#k-nowe h3,#k-koszty h3{flex-wrap:wrap;gap:8px}#k-agent h3>*{min-width:0;max-width:100%;white-space:normal}@media(min-width:1181px){#tbl-marki .ak{flex-wrap:nowrap}#tbl-marki th,#tbl-marki td{padding-left:8px;padding-right:8px}#tbl-marki .btn.maly{padding-left:7px;padding-right:7px;letter-spacing:.03em;white-space:nowrap}}#k-reszta{margin:0 0 6px}#ma-op{margin:0 0 16px}#reszta:disabled{opacity:.45;cursor:default}#tbl-marki .muted,#liczniki .muted,#tbl-ud .muted{font-size:11px}#k-kanaly .pill{white-space:nowrap}#k-nceny .muted{font-size:12px}.znak{color:#777}.znak.jest{color:#000;font-weight:700}.obec td.znak,.obec th:not(:first-child){text-align:center}.obec tr.my td{background:var(--bg-2,#f3f3f3)}#k-obec .opis{line-height:1.7}
+@media(max-width:900px){.app{display:block}.phone-bar{position:sticky;top:0;z-index:40}html.menu-open{overflow:hidden}}
+@media(max-width:1180px){.dwie{grid-template-columns:minmax(0,1fr)}.cztery{grid-template-columns:repeat(2,minmax(0,1fr))}.cztery .licznik:nth-child(3){border-left:0}.prop{grid-template-columns:1fr;gap:12px}.ak{justify-content:flex-start}}
+@media(max-width:600px){.zasady{grid-template-columns:1fr}.pasmo{grid-template-columns:78px minmax(0,1fr) 84px;gap:8px;font-size:12px}.segm{grid-template-columns:1fr}.cztery .wart{font-size:12.5px}.cztery .licznik{padding:12px 10px}.pasek h1{font-size:18px}.liczby{flex-wrap:wrap}}
+</style>
+</head>
+<body>
+<div class="app">
+  <header class="phone-bar">
+    <button type="button" class="menu-btn" id="m-otworz" aria-label="Menu" aria-controls="side-menu" aria-expanded="false"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="square" aria-hidden="true"><path d="M3 5.5h14M3 10h14M3 14.5h14"/></svg></button>
+    <span class="phone-title"><small id="t-modul"></small><b id="t-widok"></b></span>
+    <button type="button" class="phone-agent" data-widok="ai" aria-label="Agent"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="square" stroke-linejoin="miter" aria-hidden="true"><path d="M4 5.5h12a1 1 0 011 1v6.5a1 1 0 01-1 1H9l-3.5 3v-3H4a1 1 0 01-1-1V6.5a1 1 0 011-1z"/><path d="M7 9.5h.01M10 9.5h.01M13 9.5h.01" stroke-width="2"/></svg></button>
+  </header>
+  <div class="menu-backdrop" id="m-tlo"></div>
+  <aside class="side-menu" id="side-menu" aria-label="Menu aplikacji">
+    <div class="brand-row">
+      <a class="brand" href="#start" data-widok="start" title="Analiza konkurencji"><img src="marka/pako-lorente-logo-white.png" alt="Pako Lorente" width="187" height="16"><span class="label">Analiza konkurencji</span></a>
+      <button type="button" class="collapse" id="m-zwin" title="Zwiń menu (Ctrl/Cmd+B)" aria-label="Zwiń albo rozwiń menu" aria-expanded="true"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="square" aria-hidden="true"><path d="M12 5l-5 5 5 5"/></svg></button>
+    </div>
+    <button type="button" class="tour-btn" id="demo" title="Przewodnik po całej aplikacji, ok. 2 min"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="square" stroke-linejoin="miter" aria-hidden="true"><path d="M6.5 4.5v11l9-5.5z"/></svg><span class="label">Przewodnik <small>ok. 2 min</small></span></button>
+    <div class="modules">
+      <button type="button" class="module-switch" id="m-moduly" aria-expanded="false" aria-controls="module-list"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="square" stroke-linejoin="miter" aria-hidden="true"><path d="M10 3l7 4-7 4-7-4z"/><path d="M3 11l7 4 7-4"/><path d="M3 14.5l7 4 7-4"/></svg><span class="label"><small>Moduł</small><b id="m-modul"></b></span><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="M6 8l4 4 4-4"/></svg></button>
+      <nav class="module-list" id="module-list" aria-label="Moduły" hidden><a href="#start" data-widok="start" data-modul="analiza"><b>Analiza</b><small>ceny, oferta i marki konkurencji</small></a><a href="#ceny" data-widok="ceny" data-modul="decyzje"><b>Decyzje</b><small>propozycje cen, asortyment i nowe rynki</small></a><a href="#kanaly" data-widok="kanaly" data-modul="dane"><b>Dane</b><small>źródła, nasza oferta i sposób działania</small></a></nav>
+    </div>
+    <nav class="views" data-m="analiza" data-nazwa="Analiza" aria-label="Analiza" hidden>
+      <a href="#start" data-widok="start" title="Zestawienie"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="square" stroke-linejoin="miter" aria-hidden="true"><rect x="3" y="3" width="6" height="6"/><rect x="11" y="3" width="6" height="6"/><rect x="3" y="11" width="6" height="6"/><rect x="11" y="11" width="6" height="6"/></svg><span class="label">Zestawienie</span></a>
+      <a href="#rynek" data-widok="rynek" title="Przegląd rynku"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="square" stroke-linejoin="miter" aria-hidden="true"><path d="M3 4.5v11M3 15.5h14"/><path d="M6.5 13V9M10 13V6M13.5 13v-3" stroke-width="2.2"/></svg><span class="label">Przegląd rynku</span></a>
+      <a href="#oferta" data-widok="oferta" title="Oferta i materiały"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="square" stroke-linejoin="miter" aria-hidden="true"><path d="M10 3l7 4-7 4-7-4z"/><path d="M3 11l7 4 7-4"/><path d="M3 14.5l7 4 7-4"/></svg><span class="label">Oferta i materiały</span></a>
+      <a href="#marki" data-widok="marki" title="Konkurencja"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="square" stroke-linejoin="miter" aria-hidden="true"><circle cx="10" cy="10" r="7"/><circle cx="10" cy="10" r="3.5"/></svg><span class="label">Konkurencja</span></a>
+    </nav>
+    <nav class="views" data-m="decyzje" data-nazwa="Decyzje" aria-label="Decyzje" hidden>
+      <a href="#ceny" data-widok="ceny" title="Propozycje cen"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="square" stroke-linejoin="miter" aria-hidden="true"><path d="M10 2h7v7l-8 9-7-7z"/><path d="M13 6h1"/></svg><span class="label">Propozycje cen</span></a>
+      <a href="#asort" data-widok="asort" title="Luki i strategia"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="square" stroke-linejoin="miter" aria-hidden="true"><path d="M7 5h10M7 10h10M7 15h10"/><path d="M3 5h1M3 10h1M3 15h1" stroke-width="2"/></svg><span class="label">Luki i strategia</span></a>
+      <a href="#nowy" data-widok="nowy" title="Nowy rynek"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="square" stroke-linejoin="miter" aria-hidden="true"><path d="M10 18s6-5.5 6-10a6 6 0 1 0-12 0c0 4.500 6 10 6 10zM10 5v6M7 8h6"/></svg><span class="label">Nowy rynek</span></a>
+    </nav>
+    <nav class="views" data-m="dane" data-nazwa="Dane" aria-label="Dane" hidden>
+      <a href="#kanaly" data-widok="kanaly" title="Skąd są dane"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="square" stroke-linejoin="miter" aria-hidden="true"><rect x="3" y="3" width="6" height="6"/><rect x="11" y="3" width="6" height="6"/><rect x="3" y="11" width="6" height="6"/><rect x="11" y="11" width="6" height="6"/></svg><span class="label">Skąd są dane</span></a>
+      <a href="#sklep" data-widok="sklep" title="Nasz asortyment"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="square" stroke-linejoin="miter" aria-hidden="true"><path d="M10 6V4a2 2 0 1 0-2-2M10 6l8 7H2zM5 13v5h10v-5"/></svg><span class="label">Nasz asortyment</span></a>
+      <a href="#rynki" data-widok="rynki" title="Gdzie działamy"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="square" stroke-linejoin="miter" aria-hidden="true"><path d="M10 2a8 8 0 1 0 0 16 8 8 0 0 0 0-16zM2 10h16M10 2c-5 5-5 11 0 16M10 2c5 5 5 11 0 16"/></svg><span class="label">Gdzie działamy</span></a>
+      <a href="#projekt" data-widok="projekt" title="Jak to działa"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="square" stroke-linejoin="miter" aria-hidden="true"><path d="M3 3h14v14H3z"/><path d="M7 7h6M7 10h6M7 13h3"/></svg><span class="label">Jak to działa</span></a>
+    </nav>
+    <div class="menu-foot">
+      <div class="label"><div class="text-scale" role="group" aria-label="Wielkość tekstu"><button type="button" data-skala="1" aria-label="Mniejszy tekst" aria-pressed="true">A−</button><button type="button" data-skala="1.15" aria-label="Średni tekst" aria-pressed="false">A</button><button type="button" data-skala="1.3" aria-label="Większy tekst" aria-pressed="false">A+</button></div></div>
+      <button type="button" class="menu-link" data-widok="ai" title="Agent: pytania o dane"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="square" stroke-linejoin="miter" aria-hidden="true"><path d="M4 5.5h12a1 1 0 011 1v6.5a1 1 0 01-1 1H9l-3.5 3v-3H4a1 1 0 01-1-1V6.5a1 1 0 011-1z"/><path d="M7 9.5h.01M10 9.5h.01M13 9.5h.01" stroke-width="2"/></svg><span class="label">Agent</span></button>
+      <button type="button" class="menu-link logout" id="wyloguj" title="Użytkownik testowy: wyloguj"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="square" stroke-linejoin="miter" aria-hidden="true"><path d="M8 4H4v12h4"/><path d="M12 6.5L15.5 10 12 13.5M15.5 10H8"/></svg><span class="label">Wyloguj<small>Użytkownik testowy · administrator</small></span></button>
+    </div>
+  </aside>
+  <main>
+    <div class="wybor" id="wybor">
+      <label><span class="caps">Kraj i kanał</span><select id="s-kanal"></select></label>
+      <label><span class="caps">Kategoria</span><select id="s-kat"></select></label>
+      <span class="demo" id="zrodlo"></span>
+    </div>
+
+    <section data-v="start">
+      <div class="pasek"><div><h1>Zestawienie tygodnia</h1><div class="pod" id="z-pod"></div></div><button class="btn" id="csv-z">Pobierz zestawienie (CSV)</button></div>
+      <div class="liczniki cztery" id="z-licz"></div>
+      <div class="card" id="k-ai"><h3><span>Podsumowanie AI</span><button class="btn maly" data-widok="ai">Zapytaj agenta</button></h3><ul class="lista-pkt" id="ai-pods"></ul><p class="muted opis" id="ai-zr"></p></div>
+      <div class="card przew" id="k-zest"><table class="tbl"><thead><tr><th>Kategoria</th><th class="num">Nasza cena</th><th class="num">Cena rynku</th><th class="num">Różnica</th><th class="num">Przeceny: my / rynek</th><th>Co widać</th><th class="num">Propozycja</th><th>Decyzja</th></tr></thead><tbody id="tbl-zest"></tbody></table></div>
+      <p class="muted opis">Ceny środkowe w kategorii. „Blisko rynku” to różnica do 10%. „Może zbyt duża przecena” oznacza, że jesteśmy tańsi od rynku i przeceniamy wyraźnie większą część oferty niż konkurencja.</p>
+    </section>
+
+    <section data-v="ai" hidden>
+      <div class="pasek"><div><h1>Agent</h1><div class="pod">Pytasz zwykłym językiem, agent odpowiada na podstawie zebranych danych dla wybranego kanału.</div></div></div>
+      <div class="card" id="k-czat"><div class="chipy" id="ai-pyt"></div><div class="czat" id="ai-czat" aria-live="polite"></div>
+        <form class="szukprod" id="ai-f"><input id="ai-q" placeholder="Np. gdzie jesteśmy za drodzy?" aria-label="Pytanie do AI" maxlength="200"><button class="btn glowny">Zapytaj</button></form>
+        <p class="muted opis">To pokaz działania: odpowiedzi są ułożone wcześniej i liczone z danych makiety, także wymyślonych. Nie działa tu jeszcze prawdziwy model AI.</p></div>
+    </section>
+
+    <section data-v="rynek" hidden>
+      <div class="pasek"><div><h1 id="r-tytul"></h1><div class="pod" id="r-pod"></div></div></div>
+      <div class="liczniki cztery" id="liczniki"></div>
+      <div class="card" id="k-pasma"><h3>Ceny marek na tle naszej ceny</h3><div id="pasma"></div></div>
+      <div class="dwie">
+        <div class="card"><h3><span>Ostatnie 8 tygodni</span><span class="pill wym">Dane wymyślone</span></h3><div id="trend"></div></div>
+        <div class="card"><h3><span>Co się zmieniło od zeszłego tygodnia</span><span class="pill wym">Dane wymyślone</span></h3><ul class="lista-pkt" id="zmiany"></ul></div>
+      </div>
+      <div class="card" id="k-kanaly"><h3>Ta kategoria w innych krajach i kanałach</h3><div class="przew"><table class="tbl"><thead><tr><th>Kanał</th><th class="num">Nasza cena</th><th class="num">Cena rynku</th><th class="num">Różnica</th><th class="num">W przecenie</th><th>Charakter</th><th></th></tr></thead><tbody id="tbl-por"></tbody></table></div></div>
+    </section>
+
+    <section data-v="oferta" hidden>
+      <div class="pasek"><div><h1>Oferta i materiały</h1><div class="pod" id="o-pod"></div></div></div>
+      <div class="card" id="k-udzial"><h3><span>Co konkurencja ma w ofercie</span><span class="pill" id="o-zr"></span></h3><div class="przew"><table class="tbl"><thead><tr><th>Kategoria</th><th class="num">Oferty</th><th>Udział w liczbie ofert</th><th class="num">Średnia cena</th><th class="num">Cena środkowa</th><th class="num">Sztuki w ofercie</th></tr></thead><tbody id="tbl-ud"></tbody></table></div><p class="muted opis" id="o-op"></p></div>
+      <div class="card" id="k-omarki"><h3><span>Marki w tym kanale</span><span class="pill" id="o-zr2"></span></h3><div class="przew"><table class="tbl"><thead><tr><th>Marka</th><th>Kraj marki</th><th class="num">Oferty</th><th>Najwięcej ofert w kategorii</th><th class="num">Średnia cena w tej kategorii</th><th class="num">Sztuki w ofercie</th></tr></thead><tbody id="tbl-om"></tbody></table></div><p class="muted opis" id="om-op"></p></div>
+      <div class="card" id="k-mat"><h3><span id="m-tyt"></span><span class="pill" id="m-zr"></span></h3><div id="m-tre"></div></div>
+      <div class="card" id="k-podobne"><h3><span>Podobne produkty, przykłady</span><span class="pill wym">Produkty konkurencji wymyślone</span></h3><div class="przew"><table class="tbl"><thead><tr><th>Nasz produkt</th><th>Podobny u konkurencji</th><th class="num">Nasza cena</th><th class="num">Ich cena</th><th class="num">Różnica</th><th>Co się zgadza</th></tr></thead><tbody id="tbl-pod"></tbody></table></div><p class="muted opis">To tylko przykłady do sprawdzenia okiem. Cenę ustalamy dla kategorii, a nie dla pary produktów.</p></div>
+    </section>
+
+    <section data-v="rynki" hidden>
+      <div class="pasek"><div><h1>Gdzie działa Pako Lorente</h1><div class="pod">Polska marka mody męskiej: salony w Polsce, na Litwie i Łotwie, własne sklepy internetowe oraz marketplace’y w pięciu krajach.</div></div><span class="pill ok">Źródła publiczne, 22.12.2026</span></div>
+      <div class="liczniki cztery" id="g-licz"></div>
+      <div class="card przew" id="k-kraje"><table class="tbl"><thead><tr><th>Kraj</th><th class="num">Salony</th><th>Własny sklep internetowy</th><th>Marketplace’y</th></tr></thead><tbody id="tbl-kraje"></tbody></table></div>
+      <div class="card" id="k-obec"><h3>My i konkurencja na marketplace’ach</h3>
+        <div class="przew"><table class="tbl obec"><thead id="obec-h"></thead><tbody id="obec-b"></tbody></table></div>
+        <p class="muted opis"><span class="znak jest">●</span> widzieliśmy na stronie kanału 22.12.2026 &nbsp; <span class="znak">○</span> według artykułu albo wyników wyszukiwarki &nbsp; <span class="znak">—</span> nie znaleźliśmy, co nie znaczy, że marki tam nie ma. Znak z podkreśleniem prowadzi do źródła.</p></div>
+      <div class="dwie">
+        <div class="card"><h3>Konkurencja za granicą</h3><ul class="lista-pkt">
+          <li><span>LT</span><span><b>Pigu, koszule męskie:</b> Nordic 220, Camel Active 110, <b>Pako Lorente 94</b>, Gant 76, Harmont&amp;Blaine 68, Jack &amp; Jones 45 produktów. Liczby z wyszukiwarki, mogą być nieaktualne.</span></li>
+          <li><span>RO</span><span><b>eMAG:</b> z polskich marek znaleźliśmy tylko Ombre, poza tym wiele garniturów bez znanej marki.</span></li>
+          <li><span>CZ, HU</span><span><b>Allegro:</b> konkurencji jeszcze nie sprawdziliśmy.</span></li>
+          <li><span>LV</span><span>Konkurencji jeszcze nie sprawdziliśmy.</span></li></ul></div>
+        <div class="card"><h3>Do potwierdzenia w firmie</h3><ul class="lista-pkt">
+          <li><span>1</span><span><b>Allegro w Czechach i na Węgrzech:</b> źródłem jest artykuł z 31.12.2024.</span></li>
+          <li><span>2</span><span><b>Łotwa:</b> sklep internetowy był w planach, działającego nie znaleźliśmy.</span></li>
+          <li><span>3</span><span><b>Liczba salonów:</b> lista w sklepie pokazuje 49, opis marki mówi o ponad 50.</span></li>
+          <li><span>4</span><span><b>Zalando w Niemczech i About You:</b> chcemy je analizować, ale nie wiemy, czy już tam sprzedajemy.</span></li></ul></div>
+      </div>
+    </section>
+
+    <section data-v="marki" hidden>
+      <div class="pasek"><div><h1>Kto jest konkurencją</h1><div class="pod">System wskazuje realną konkurencję: cena do 35% od naszej i co najmniej 5 produktów w kategorii. Ostatnie słowo ma zespół. Marek, które odrzuci, agent dalej nie zbiera.</div></div></div>
+      <div class="card przew"><table class="tbl" id="tbl-marki"><thead><tr><th>Marka</th><th class="num">Produkty</th><th class="num">Cena środkowa</th><th class="num">Regularna</th><th class="num">Różnica do nas</th><th class="num">W przecenie</th><th>Ocena</th><th></th></tr></thead><tbody></tbody></table></div>
+      <div class="ak lewo" id="k-reszta"><button class="btn" id="reszta"></button><span class="muted" id="reszta-op"></span></div>
+      <p class="muted opis" id="ma-op"></p>
+      <div class="card" id="k-nowe"><h3><span>Nowe marki w tym kanale</span><span class="pill wym">Przykład</span></h3><div id="nowe-m"></div><p class="muted opis">Agent co tydzień porównuje listę marek w sklepie z poprzednią. Gdy pojawi się nowa, sam zbiera całą jej ofertę, w każdej kategorii. Zespół tylko ocenia, czy to konkurencja.</p></div>
+      <div class="card" id="k-dod"><h3>Brakuje marki?</h3><div class="szukprod"><input id="d-m" placeholder="Nazwa marki" aria-label="Nazwa marki" maxlength="60"><button class="btn glowny" id="dodaj-m">Dodaj markę</button></div><ul class="lista-pkt" id="d-lista"></ul><p class="muted opis">Nowe marki agent znajduje sam. Tu możesz dopisać taką, którą znasz, a on sprawdzi ją przy najbliższym odczycie.</p></div>
+    </section>
+
+    <section data-v="ceny" hidden>
+      <div class="pasek"><div><h1>Propozycje cen</h1><div class="pod">System proponuje, Ty decydujesz. Możesz wpisać własną cenę. Zatwierdzenie niczego nie zmienia w ERP ani w sklepie.</div></div>
+        <button class="btn" id="csv">Pobierz zatwierdzone (CSV)</button></div>
+      <div class="card zasady" id="zasady">
+        <label>Pozycja względem rynku <b id="o-poz"></b><input type="range" id="i-poz" min="-20" max="20" step="1"></label>
+        <label>Minimalna marża <b id="o-mar"></b><input type="range" id="i-mar" min="20" max="70" step="1"></label>
+        <label>Największa zmiana <b id="o-max"></b><input type="range" id="i-max" min="5" max="30" step="1"></label>
+      </div>
+      <p class="muted opis" style="margin:0 0 14px">Marże i sprzedaż to dane wymyślone na potrzeby makiety. W aplikacji będą z ERP. Sprzedaż pomaga w decyzji, ale nie zmienia propozycji.</p>
+      <div id="lista-cen"></div>
+    </section>
+
+    <section data-v="sklep" hidden>
+      <div class="pasek"><div><h1>Nasz asortyment</h1><div class="pod" id="n-pod"></div></div><span class="pill ok">Dane ze sklepu internetowego</span></div>
+      <div class="card przew" id="k-kat"><table class="tbl"><thead><tr><th>Kategoria</th><th class="num">Produkty</th><th class="num">Cena środkowa dziś</th><th class="num">Cena środkowa regularna</th><th class="num">Od – do</th><th class="num">W przecenie</th><th class="num">Litwa: produkty</th><th class="num">Litwa: cena środkowa</th></tr></thead><tbody id="tbl-kat"></tbody></table></div>
+      <div class="card" id="k-pilot"><h3><span>Próbka na start: 18 produktów</span><button class="btn maly" id="csv-p">Pobierz tabelę do Excela (CSV)</button></h3><p class="opis" style="margin:0 0 12px">Zaczynamy od małej próbki, a nie od całej oferty. Docelowo wybierzemy produkty z najwyższą sprzedażą albo marżą. Skład trzeba uzupełnić, bo sklep nie podaje go na liście produktów.</p><div class="przew"><table class="tbl"><thead><tr><th>Produkt</th><th>Kategoria</th><th class="num">Cena dziś</th><th>Skład</th><th class="num">Sprzedaż 4 tyg.</th><th class="num">Marża</th></tr></thead><tbody id="tbl-pil"></tbody></table></div><p class="muted opis">Produkty i ceny są prawdziwe. <b>Wybór produktów, sprzedaż i marża są wymyślone na potrzeby makiety.</b></p></div>
+      <div class="card" id="k-prod"><h3><span>Produkty</span><span class="muted" id="p-ile"></span></h3>
+        <div class="szukprod"><input id="p-q" type="search" placeholder="Szukaj, np. granatowa koszula" aria-label="Szukaj produktu"><select id="p-kat" aria-label="Kategoria"></select><select id="p-sort" aria-label="Kolejność"><option value="">Kolejność sklepu</option><option value="r">Cena rosnąco</option><option value="m">Cena malejąco</option><option value="p">Największa przecena</option></select></div>
+        <div class="przew"><table class="tbl"><thead><tr><th>Produkt</th><th>Kategoria</th><th class="num">Cena dziś</th><th class="num">Najniższa z 30 dni</th><th class="num">Regularna</th><th class="num">Przecena</th></tr></thead><tbody id="tbl-prod"></tbody></table></div>
+        <button class="btn" id="wiecej" style="margin-top:12px">Pokaż kolejne 50</button></div>
+    </section>
+
+    <section data-v="asort" hidden>
+      <div class="pasek"><div><h1>Asortyment i strategia</h1><div class="pod" id="a-pod"></div></div></div>
+      <div class="card"><h3>Udział segmentów w ofercie</h3><div id="segmenty"></div></div>
+      <div class="card"><h3>Wnioski dla kanału</h3><ul class="lista-pkt" id="strategia"></ul></div>
+    </section>
+
+    <section data-v="nowy" hidden>
+      <div class="pasek"><div><h1>Nowy rynek</h1><div class="pod">Podaj adres sklepu albo marketplace’u. System zbierze próbkę ofert, wskaże konkurencję i odpowie na siedem pytań.</div></div></div>
+      <div class="card" id="k-adres"><h3>Adres sklepu albo marketplace’u</h3><form class="szukprod" id="a-f"><input id="a-nowy" aria-label="Adres sklepu albo marketplace’u" maxlength="120" autocomplete="off" spellcheck="false"><button class="btn">Otwórz</button></form><div class="chipy" id="a-przyk"></div><p class="muted opis" id="a-op"></p></div>
+      <div class="card" id="k-agent"><h3><span>Co robi system</span><span class="pill" id="ag-stan"></span></h3><div class="kroki szesc" id="ag-kroki"></div><button class="btn glowny" id="zbadaj" style="margin-top:14px">Zbadaj rynek</button></div>
+      <div class="card" id="k-mar"><h3><span>Marki znalezione przez system</span><span class="muted" id="nm-ile"></span></h3><div class="przew"><table class="tbl"><thead><tr><th>Marka</th><th>Ocena systemu</th><th>Dostęp do strony</th><th>Twoja decyzja</th></tr></thead><tbody id="nm-b"></tbody></table></div></div>
+      <div class="card" id="k-koszty"><h3><span>Nasze planowane ceny i koszty</span><span class="pill wym">Przykład do zmiany</span></h3><div class="koszty" id="ko-pola"></div><p class="wniosek" id="ko-wynik" aria-live="polite"></p><p class="muted opis">Cen i kosztów system nie zna, podaje je człowiek. Koszt produktu jest wymyślony, w aplikacji będzie z ERP.</p></div>
+      <div class="card przew" id="k-pyt"><table class="tbl"><thead><tr><th></th><th>Pytanie</th><th>Stan</th><th>Co wiemy</th></tr></thead><tbody id="tbl-pyt"></tbody></table></div>
+      <div class="card" id="k-nceny"><h3>Nasza cena na tle rynku</h3><div class="przew"><table class="tbl"><thead id="nc-h"></thead><tbody id="nc-b"></tbody></table></div><p class="muted opis" id="nc-op"></p></div>
+      <div class="dwie">
+        <div class="card"><h3>Wnioski do decyzji</h3><ul class="lista-pkt" id="n-wnioski"></ul></div>
+<div class="card"><h3>Co należy do człowieka</h3><ul class="lista-pkt">
+          <li><span>1</span><span><b>Podaje adres sklepu.</b> Od tego momentu pracuje system.</span></li>
+          <li><span>2</span><span><b>Zatwierdza listę marek</b> znalezioną przez system.</span></li>
+          <li><span>3</span><span><b>Podaje nasze planowane ceny i koszty</b> wejścia.</span></li>
+          <li><span>4</span><span><b>Decyduje</b>, czy wchodzimy. System tylko przygotowuje materiał.</span></li></ul></div>
+      </div>
+    </section>
+
+    <section data-v="kanaly" hidden>
+      <div class="pasek"><div><h1>Skąd są dane</h1><div class="pod">Jak świeże są ceny, co przeczytało AI i co trzeba sprawdzić. Ceny odświeżają się same raz w tygodniu.</div></div></div>
+      <div class="card przew"><table class="tbl"><thead><tr><th>Kanał</th><th>Ostatni odczyt</th><th class="num">Produkty</th><th>Dane</th><th>Uwagi</th></tr></thead><tbody id="tbl-kan"></tbody></table></div>
+      <div class="card" id="k-zbiera"><h3>Jak zbieramy dane</h3><div class="kroki szesc">
+        <div class="krok"><div class="nr">1</div><h4>Pierwsze zbieranie</h4><p>Agent AI przechodzi w przeglądarce przez kategorie sklepu i otwiera karty produktów. To najdłuższy etap, robimy go raz.</p></div>
+        <div class="krok czlowiek"><div class="nr">2</div><h4>Wskazujecie konkurencję</h4><p>Zespół ocenia marki. Od tej chwili agent zbiera tylko konkurencję i marki, które czekają na ocenę.</p></div>
+        <div class="krok"><div class="nr">3</div><h4>Ceny co tydzień</h4><p>Agent sam czyta listy produktów w sklepie. Kartę otwiera tylko wtedy, gdy produktu nie ma na listach.</p></div>
+        <div class="krok"><div class="nr">4</div><h4>Nowe marki</h4><p>Gdy w sklepie pojawi się nowa marka, agent sam zbiera całą jej ofertę.</p></div>
+        <div class="krok"><div class="nr">5</div><h4>Kontrola odczytów</h4><p>Program sam sprawdza każdy odczyt. Wątpliwe nie liczą się w analizie.</p></div>
+        <div class="krok czlowiek"><div class="nr">6</div><h4>Pomagacie w wyjątkach</h4><p>Oglądacie tylko wątpliwe odczyty. Agent prosi też o pomoc przy logowaniu i CAPTCHA.</p></div></div>
+        <ul class="lista-pkt" style="margin-top:16px">
+          <li><span>–</span><span><b>Co zapisujemy:</b> nazwę, markę, cenę, cenę przed przeceną, kolor, skład i link. Liczbę sztuk tylko tam, gdzie sklep ją pokazuje. Dane są po polsku, a oryginał jest pod linkiem.</span></li>
+          <li><span>–</span><span><b>Ceny „od”:</b> gdy cena zależy od rozmiaru, zapisujemy najniższą. Taki produkt liczy się w liczbie ofert, ale nie w cenie środkowej.</span></li>
+          <li><span>–</span><span><b>Sprzedawca:</b> gdy sklep go nie podaje, przyjmujemy markę.</span></li>
+          <li><span>–</span><span><b>Gdy sklep chwilowo odmawia:</b> agent robi przerwę i wraca do tego samego miejsca. Nie obchodzi blokad.</span></li></ul></div>
+      <div class="card" id="k-czyta"><h3><span>Jak AI czyta ofertę konkurencji</span><span class="pill wym">Dane wymyślone</span></h3><div class="dwie"><div><span class="caps">Tekst ze strony sklepu</span><blockquote id="cz-t"></blockquote><button class="btn maly" id="cz-dalej">Pokaż następny</button></div><div><span class="caps">Co AI zapisuje</span><table class="tbl"><tbody id="cz-b"></tbody></table></div></div></div>
+      <div class="card" id="k-odczyty"><h3><span>Odczyty do sprawdzenia</span><span class="pill wym">Dane wymyślone</span></h3><div id="odczyty"></div><p class="muted opis">Człowiek nie przegląda każdego produktu, tylko te kilka. Do czasu decyzji nie liczą się w analizie.</p></div>
+    </section>
+
+    <section data-v="projekt" hidden>
+      <div class="pasek"><div><h1>Jak to działa</h1><div class="pod">Narzędzie dla zespołu e-commerce i działu Analiz. Przygotowuje zestawienie konkurencji, a o każdej zmianie decydujecie Wy.</div></div></div>
+      <div class="card"><h3>Co tydzień</h3><div class="kroki">
+        <div class="krok"><div class="nr">1</div><h4>Zbiera</h4><p>Ceny, przeceny i skład produktów konkurencji oraz nowe marki, osobno dla każdego kraju i kanału.</p></div>
+        <div class="krok"><div class="nr">2</div><h4>Porównuje</h4><p>Kategorie i segmenty, np. koszule slim. Własna marka nie ma identycznych produktów u konkurencji.</p></div>
+        <div class="krok"><div class="nr">3</div><h4>Ocenia</h4><p>Czy odczyty są wiarygodne, kto jest realną konkurencją i czy kanał jest wyprzedażowy.</p></div>
+        <div class="krok"><div class="nr">4</div><h4>Proponuje</h4><p>Ceny z uzasadnieniem, zmiany w asortymencie i strategię dla kanału.</p></div>
+        <div class="krok czlowiek"><div class="nr">5</div><h4>Decydujecie</h4><p>Zatwierdzacie, wpisujecie własną cenę albo odrzucacie.</p></div></div></div>
+      <div class="dwie">
+        <div class="card" id="k-cele"><h3>W czym ma pomóc</h3><ul class="lista-pkt">
+          <li><span>1</span><span><b>Szybsza reakcja na ceny konkurencji:</b> gotowe zestawienie zamiast kilku dni ręcznego przeglądu.</span></li>
+          <li><span>2</span><span><b>Mniej zbyt dużych przecen:</b> ostrzeżenie, gdy jesteśmy tańsi i przeceniamy więcej niż rynek.</span></li>
+          <li><span>3</span><span><b>Wyższa marża:</b> propozycja pilnuje minimalnej marży.</span></li>
+          <li><span>4</span><span><b>Asortyment i strategia dla kanału:</b> luki w ofercie i ocena, czy kanał żyje z przecen.</span></li>
+          <li><span>5</span><span><b>Nowe rynki:</b> podajesz adres sklepu, a system przygotowuje materiał do decyzji.</span></li></ul></div>
+        <div class="card"><h3>Czego nie robi</h3><ul class="lista-pkt">
+          <li><span>–</span><span>Nie zmienia cen w ERP, w sklepie ani na marketplace’ach. Zatwierdzone ceny pobierasz do pliku.</span></li>
+          <li><span>–</span><span>Nie zastępuje Waszej wiedzy o sprzedaży. Każdą ocenę i cenę można zmienić.</span></li>
+          <li><span>–</span><span>Nie zgaduje. Gdy cena jest wątpliwa, pyta człowieka, a braki pokazuje wprost.</span></li>
+          <li><span>–</span><span>Nie obchodzi blokad sklepów ani CAPTCHA. Gdy sklep prosi o potwierdzenie, że to człowiek, agent kończy i czeka na Was.</span></li></ul></div>
+      </div>
+      <div class="card" id="k-pytania"><h3>O co chcemy Was zapytać</h3><ul class="lista-pkt">
+        <li><span>1</span><span>Zaczynamy od eMAG, Pigu, niemieckiego Zalando i sklepów marek. Które 2–3 kategorie sprawdzić najpierw?</span></li>
+        <li><span>2</span><span>Czy lista naszych marketplace’ów w widoku „Gdzie działamy” jest pełna?</span></li>
+        <li><span>3</span><span>Kogo brakuje na liście konkurencji w każdym kraju?</span></li>
+        <li><span>4</span><span>Które marki na Zalando są naszą konkurencją? Od tego zależy, co agent będzie dalej zbierał.</span></li>
+        <li><span>5</span><span>Czy sprzedajemy już na Zalando w Niemczech i w jakich cenach? W makiecie nasze ceny w tym kanale są przykładowe.</span></li>
+        <li><span>6</span><span>Przyjęliśmy na razie, że realna konkurencja różni się ceną do 35% i ma co najmniej 5 ofert. Czy to pasuje?</span></li>
+        <li><span>7</span><span>Porównujemy ceny środkowe, bo średnią podnosi kilka bardzo drogich produktów. Czy tak zostawić?</span></li>
+        <li><span>8</span><span>Jaka minimalna marża i jak duża zmiana ceny są dopuszczalne?</span></li>
+        <li><span>9</span><span>Czego brakuje w zestawieniu, żeby na jego podstawie ustalić ceny?</span></li>
+        <li><span>10</span><span>Które 15–20 produktów wybrać do próbki: najlepiej sprzedające się czy z najwyższą marżą?</span></li></ul></div>
+    </section>
+    <footer class="stopka"><b>Makieta do rozmowy</b><br><b>Prawdziwe:</b> nasz asortyment, ceny ze sklepów w Polsce i na Litwie, ceny czterech konkurentów w Polsce i obecność marek w kanałach (22.12.2026), ceny konkurencji na Zalando w Niemczech (28.12.2026). Ceny konkurencji są prawdziwe dla koszul, marynarek i garniturów.<br><b>Wymyślone na potrzeby makiety:</b> marże, sprzedaż, pozostałe ceny konkurencji i nasze ceny na marketplace’ach, podział rynku na materiały poza Zalando, liczba sztuk, historia zmian, Rumunia i Słowacja jako nowe rynki. Takie miejsca są oznaczone.</footer>
+  </main>
+</div>
+<div class="toast" id="toast" role="status"></div>
+<div id="tspot" hidden></div><div id="tpop" role="dialog" aria-label="Przewodnik" hidden></div>
+<script src="asortyment.js"></script>
+<script src="konkurencja.js"></script>
+<script src="zalando.js"></script>
+<script>
+{
+// PRAWDZIWE ceny rynku: cztery sklepy w Polsce (konkurencja.js) i oferty z Zalando zebrane przez agenta (zalando.js)
+const ZR={'pl-sk':KONK,'de-za':ZAL},praw=(k,c)=>ZR[k]?.kat[c],data=k=>ZR[k]?.data;
+const marek=n=>n+' '+(n===1?'marka':n%10>1&&n%10<5&&(n%100<12||n%100>14)?'marki':'marek');
+const odL=(x,w)=>x.od?`<div class="muted">ceny „od”: ${x.od}, środkowa ${kw(x.odMed,w)}</div>`:'';
+const proc=x=>x===null?'brak danych':Math.round(x*100)+'%';
+const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
+// PRAWDZIWE: SKLEP (asortyment.js) — nasze produkty, ceny detaliczne w Polsce, udziały segmentów.
+// PRZYKŁADOWE: marki i ceny konkurencji, koszty, prowizje oraz nasze ceny poza sklepem.
+const LT=SKLEP_LT.kat;
+// x: przybliżony mnożnik ceny z Polski (kurs i poziom cen), przykład. x:1 i lt:1 = prawdziwe ceny z naszych sklepów.
+const KAN={
+ 'ro-em':{kr:'Rumunia',n:'Rumunia · eMAG',mp:1,w:'RON',vat:.21,prow:.2,sale:1.15,x:1.25},
+ 'lt-pi':{kr:'Litwa',n:'Litwa · Pigu',mp:1,w:'EUR',vat:.21,prow:.18,sale:1.1,x:.34},
+ 'de-za':{kr:'Niemcy',n:'Niemcy · Zalando',mp:1,w:'EUR',vat:.19,prow:.2,sale:.9,x:.32},
+ 'ay':{kr:'do ustalenia',n:'About You',mp:1,w:'EUR',vat:.19,prow:.2,sale:1,x:.31,nowy:1},
+ 'pl-sk':{kr:'Polska',n:'Polska · sklepy marek',mp:0,w:'PLN',vat:.23,prow:0,sale:.7,x:1},
+ 'lt-sk':{kr:'Litwa',n:'Litwa · sklepy marek',mp:0,w:'EUR',vat:.21,prow:0,sale:.7,x:.33,lt:1}};
+// WYMYŚLONE założenie makiety: które kanały pokazują liczbę sztuk przy ofercie
+const SZT={'ro-em':1,'lt-pi':1};
+const nasza=K=>K.x===1||K.lt;
+const A24='https://omnichannelnews.pl/2024/12/31/marka-pako-lorente-realizuje-strategie-omnichannel-na-rynkach-europejskich/',AV='https://omnichannelnews.pl/2026/03/13/polskie-ikony-mody-debiutuja-na-allegro-vrg-zwieksza-dostepnosc-online/',AL='https://omnichannelnews.pl/2022/03/09/lancerto-wejscie-na-marketplacey-to-byla-doskonala-decyzja/',
+ ZK='https://www.zalando.pl/odziez-meska-koszule/',ZP='https://www.zalando.pl/polskie-marki-meskie/',MO='https://modivo.pl/c/mezczyzni/marka:',EM='https://www.emag.ro/brands/brand/pako-lorente',PG='https://pigu.lt/lt/parduotuve/pako-lorente';
+// kraj, salony, sklep internetowy, marketplace'y [nazwa, źródło, 1 = widziane na stronie]
+const KRAJE=[['Polska',40,['pakolorente.com','https://www.pakolorente.com'],[['Allegro',A24],['Zalando',ZK,1],['Modivo',MO+'pako_lorente',1]]],
+ ['Litwa',8,['pakolorente.lt','https://pakolorente.lt'],[['Pigu',PG]]],
+ ['Łotwa',1,'w planach',[]],['Czechy',0,'',[['Allegro',A24]]],['Węgry',0,'',[['Allegro',A24]]],
+ ['Rumunia',0,'',[['eMAG',EM,1]]]];
+const OK_=['Allegro PL','Zalando PL','Modivo PL','Pigu LT','eMAG RO'];
+const OBEC=[['Pako Lorente',[A24],[ZK,1],[MO+'pako_lorente',1],[PG],[EM,1]],
+ ['Vistula',[AV],[ZP],0,0,0],['Bytom',[AV],[ZP],0,0,0],['Wólczanka',[AV],[ZP],0,0,0],
+ ['Lancerto',[AL],[ZK,1],[MO+'lancerto',1],0,0],
+ ['Giacomo Conti',['https://allegro.pl/kategoria/odziez-meska-1455?string=giacomo+conti'],0,0,0,0],['Recman',0,[ZP],0,0,0],
+ ['Gant',0,[ZK,1],0,['https://pigu.lt/lt/apranga-avalyne-aksesuarai/vyriski-drabuziai'],0],
+ ['Tommy Hilfiger',0,[ZK,1],['https://modivo.pl/c/mezczyzni/marka:lancerto',1],['https://pigu.lt/lt/apranga-avalyne-aksesuarai/vyriski-drabuziai'],0],
+ ['Camel Active',0,0,0,['https://pigu.lt/lt/apranga-avalyne-aksesuarai/vyriski-drabuziai'],0],
+ ['Ombre',0,0,0,0,['https://www.emag.ro/',1]]];
+const KAT=Object.fromEntries(Object.entries(SKLEP.kat).map(([k,v])=>[k,v.n]));
+const WSP=[1.12,.97,1.06,.93,1.09,1.02,1.15,.96,1.05,1.1,.98,1.18,1.04];
+const STEP={HUF:[100,10],CZK:[10,1]},kon=(x,w)=>{const[s,e]=STEP[w]??[1,.01];return Math.max(s,Math.round(x/s)*s)-e},kong=(x,w)=>{const[s,e]=STEP[w]??[1,.01];return Math.ceil((x+e)/s-1e-9)*s-e};
+// [cena bazowa rynku, nasza cena (null = jeszcze nie sprzedajemy), koszt]
+const BAZA=Object.fromEntries(Object.entries(KAN).map(([k,K])=>[k,Object.fromEntries(Object.entries(SKLEP.kat).map(([c,v],i)=>[c,[(K.lt?LT[c].med:v.med*K.x)*WSP[(i+(K.mp?3:0))%13],K.nowy?null:K.lt?LT[c].med:K.x===1?v.med:kon(v.med*K.x,K.w),(K.lt?LT[c].reg:v.reg*K.x)*.15*(K.mp?.8:1)]]))]));
+// marka: poziom ceny, liczba produktów, udział przecen, zmiana ceny w tygodniu, nowa w kanale
+const MARKI=[['Marka A',.92,148,.46,-.11],['Marka B',1.02,121,.31,0],['Marka C',1.14,86,.22,.02],['Marka D',.74,203,.62,-.04],['Marka E',1.62,41,.12,0],['Marka F',.98,34,.38,0,1],['Marka G',1.31,14,.18,0]];
+// WYMYŚLONE: w czym specjalizuje się marka i skąd pochodzi ('' = kraj kanału)
+const SPEC={'Marka A':{k0:2.4},'Marka B':{k4:2.6,k2:1.6},'Marka C':{k6:3},'Marka D':{k1:1.9},'Marka E':{k4:3,k0:.4},'Marka F':{k0:2.2},'Marka G':{k9:9}},SKAD={'Lindbergh':'Dania','Jack & Jones':'Dania','Hugo Boss':'Niemcy','Pier One by Zalando':'Niemcy','Finshley & Harding':'Niemcy','JP1880':'Niemcy','U.S. Polo Assn.':'USA','Tommy Hilfiger':'USA','Mango':'Hiszpania','Façonnable':'Francja','Hackett London':'Wielka Brytania','WE Fashion':'Holandia','Marka C':'Niemcy','Marka D':'Turcja','Marka E':'Włochy','Marka G':'Portugalia'};
+// materiał: [nazwa, reguła dla nazw naszych produktów, WYMYŚLONY udział w ofercie rynku, WYMYŚLONY poziom ceny]
+const W_=/(?<!ba)wełn|kaszmir/i,L_=/lnian|z lnem|lnu/i,B_=/bawełn/i,I_='poliester i mieszanki';
+const MAT={k0:[['bawełna',B_,48,.98],['len',L_,14,1.15],['wełna',W_,7,1.4],[I_,0,31,.88]],k1:[['wełna',W_,30,1.6],['len',L_,12,.9],['bawełna',B_,32,.88],[I_,0,26,.8]],k2:[['wełna',W_,38,1.45],['len',L_,14,.8],[I_,0,48,.82]],k4:[['wełna',W_,45,1.3],[I_,0,55,.82]],k5:[['wełna',W_,40,1.2],[I_,0,60,.9]],k6:[['wełna',W_,42,1.2],['bawełna',B_,34,.92],[I_,0,24,.82]],k8:[['wełna',W_,52,1.15],[I_,0,48,.8]],k9:[['skóra',/skór|zamsz/i,62,1.12],['materiał syntetyczny',0,38,.75]]};
+// WYMYŚLONE: wielkość kanału
+const WIEL={'ro-em':1,'lt-pi':.8,'de-za':1.15,'lt-sk':.6};
+const KROT=Object.fromEntries(Object.entries(SKLEP.kat).map(([c,v])=>[c,Math.max(.12,v.ile/272)]));
+const SEG=Object.fromEntries(Object.entries(SKLEP.kat).map(([c,v])=>[c,v.seg.map(([n,l],i)=>{const m=Math.round(l/v.ile*100);return[n,Math.min(95,Math.max(2,m+[-14,-6,9,13,11,8][i])),m]})]));
+let ODCZ=[{id:1,m:'Marka D',p:'Koszula slim biała',a:'89,99 PLN',b:'189,99 PLN',d:'AI odczytało 89,99 PLN, a kontrola na stronie znalazła 189,99 PLN. Która cena jest właściwa?'},
+ {id:2,m:'Marka F',p:'Marynarka lniana',a:'649,00 PLN',b:'64,90 PLN',d:'Cena 10 razy niższa niż tydzień temu.'},
+ {id:3,m:'Marka B',p:'Komplet: koszula i krawat',a:'komplet',b:'koszula',d:'Nie wiadomo, czy liczyć zestaw jako koszulę.'}];
+const START={kanal:'pl-sk',kat:'k0',poz:0,mar:40,max:15,dec:{},ocena:{'de-zak0Polo Ralph Lauren':false},nm:{},bad:{},wp:{},dod:{},reszta:{},nowy:'sk',koszty:{}};
+let S=structuredClone(START);
+const kw=(x,w)=>x.toLocaleString('pl-PL',{minimumFractionDigits:STEP[w]?0:2,maximumFractionDigits:STEP[w]?0:2})+' '+w;
+const pr=x=>(Math.round(x*100)>0?'+':Math.round(x*100)<0?'−':'')+Math.abs(Math.round(x*100))+'%';
+function marki(k,c){if(praw(k,c))return praw(k,c).marki;const b=BAZA[k][c][0],zaokr=x=>kon(x,KAN[k].w);return MARKI.map(([n,p,l,s,z,nowa])=>({n,med:zaokr(b*p),min:zaokr(b*p*.62),max:zaokr(b*p*1.45),sr:Math.round(b*p*108)/100,l:Math.max(1,Math.round(l*KROT[c]*(SPEC[n]?.[c]??1)*(WIEL[k]??1))),s:Math.min(.9,s*KAN[k].sale),z,nowa}))}
+function srodek(l){const s=[...l].sort((a,b)=>a.med-b.med),c=s.reduce((a,m)=>a+m.l,0);let x=0;for(const m of s){x+=m.l;if(x>=c/2)return m.med}}
+function rynek(k,c){const Q=praw(k,c);if(Q)return{l:Q.marki,ile:Q.l,med:Q.med,sr:Q.sr,sale:Q.s,nm:Q.nm,od:Q.od,odMed:Q.odMed};const l=marki(k,c),ile=l.reduce((a,m)=>a+m.l,0);return{l,ile,med:srodek(l),sr:l.reduce((a,m)=>a+m.l*m.sr,0)/ile,sale:l.reduce((a,m)=>a+m.l*m.s,0)/ile}}
+function marza(k,c,cena){const K=KAN[k],n=cena/(1+K.vat)*(1-K.prow);return(n-BAZA[k][c][2])/n}
+function propozycja(k,c){const K=KAN[k],[,nasza,koszt]=BAZA[k][c],med=rynek(k,c).med,cel=med*(1+S.poz/100);
+ const dol=koszt/(1-S.mar/100)*(1+K.vat)/(1-K.prow);let x=cel,pow='rynek';
+ if(nasza){const lo=nasza*(1-S.max/100),hi=nasza*(1+S.max/100);if(x<lo){x=lo;pow='limit'}if(x>hi){x=hi;pow='limit'}}
+ if(x<dol){pow=nasza&&dol>nasza*(1+S.max/100)?'konflikt':'marza';x=dol}
+ let cena=kon(x,K.w);if(cena<dol)cena=kong(dol,K.w);
+ return{cena,med,nasza,pow,marza:marza(k,c,cena),zm:nasza?cena/nasza-1:null}}
+const naszePrz=(k,c)=>{const v=KAN[k].lt?LT[c]:KAN[k].x===1?SKLEP.kat[c]:null;return v?v.prom/v.ile:null};
+// PRZYKŁADOWE: zmiana sprzedaży w 4 tygodnie, do czasu połączenia z ERP
+const sprz=(k,c)=>BAZA[k][c][1]?(Object.keys(KAT).indexOf(c)*7+Object.keys(KAN).indexOf(k)*5+9)%31-12:null;
+function widac(k,c){const n=BAZA[k][c][1],R=rynek(k,c),r=n/R.med-1,p=naszePrz(k,c);if(!n)return['','Przed wejściem'];
+ return r<0&&p!==null&&R.sale!==null&&p-R.sale>=.15?['warn','Może zbyt duża przecena']:r>.1?['warn','Drożsi od rynku']:r<-.1?['','Tańsi od rynku']:['ok','Blisko rynku']}
+function plik(nazwa,w){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob(['\ufeff'+w.map(r=>r.join(';')).join('\r\n')],{type:'text/csv'}));a.download=nazwa;a.click()}
+const seg=(k,c)=>praw(k,c)?.seg??SEG[c];
+const odn=(k,c)=>BAZA[k][c][1]??propozycja(k,c).cena;
+function realna(k,c,m){return S.ocena[k+c+m.n]??(Math.abs(m.med/odn(k,c)-1)<=.35&&m.l>=5)}
+const charakter=s=>s>.5?'Wyprzedażowy':s>.3?'Mieszany':'Regularny';
+let tt;function toast(t,cofnij){const e=$('#toast');e.textContent=t;if(cofnij){const b=document.createElement('button');b.textContent='Cofnij';b.onclick=()=>{cofnij();e.classList.remove('wid');rysuj()};e.append(b)}
+ e.style.pointerEvents=cofnij?'auto':'none';e.classList.add('wid');clearTimeout(tt);tt=setTimeout(()=>e.classList.remove('wid'),5000)}
+
+function wiersze(k){return Object.keys(KAT).map(c=>{const D=S.dec[k+c],R=rynek(k,c),n=BAZA[k][c][1];return{c,D,R,n,P:D?.P??propozycja(k,c),q:!!praw(k,c),r:n?n/R.med-1:null,W:widac(k,c)}}).sort((a,b)=>b.q-a.q||Math.abs(b.r)-Math.abs(a.r))}
+function rysStart(){const k=S.kanal,K=KAN[k],l=wiersze(k),ile=l.reduce((a,x)=>a+x.R.ile,0),sale=l.reduce((a,x)=>a+x.R.ile*x.R.sale,0)/ile,q=l.filter(x=>x.q).length,il=t=>l.filter(x=>x.W[1]===t).length;
+ $('#z-pod').textContent=`${K.n} · ${q?`${data(k)} · prawdziwe ceny rynku w ${q} z ${l.length} kategorii, pozostałe${nasza(K)?'':' i nasze ceny'} wymyślone na potrzeby makiety`:'ceny konkurencji są wymyślone na potrzeby makiety'}`;
+ $('#z-licz').innerHTML=[['Do decyzji',l.filter(x=>!x.D).length,`z ${l.length} kategorii`],['Drożsi od rynku',il('Drożsi od rynku'),'kategorie, różnica ponad 10%'],['Może zbyt duża przecena',naszePrz(k,'k0')===null?'—':il('Może zbyt duża przecena'),naszePrz(k,'k0')===null?'potrzebne dane z ERP':'kategorie do sprawdzenia'],['Charakter kanału',charakter(sale),`${Math.round(sale*100)}% oferty w przecenie, ${q?'częściowo ':''}wymyślone`]].map(([a,b,d])=>`<div class="licznik"><div class="caps">${a}</div><div class="wart">${b}</div><div class="op">${d}</div></div>`).join('');
+ $('#tbl-zest').innerHTML=l.map(({c,D,R,n,P,q,r,W})=>{const p=naszePrz(k,c);return`<tr><td><button class="lacze" data-idz="rynek" data-c="${c}">${KAT[c]}</button></td><td class="num">${n?kw(n,K.w)+(q&&!nasza(K)?'<div class="muted">przykładowa</div>':''):'—'}</td><td class="num">${kw(R.med,K.w)}<div class="muted">${q?'prawdziwa':'wymyślona'}</div>${odL(R,K.w)}</td><td class="num"><b>${r===null?'—':pr(r)}</b></td><td class="num">${p===null?'—':proc(p)} / ${proc(R.sale)}</td><td><span class="pill ${W[0]}">${W[1]}</span></td><td class="num"><b>${kw(P.cena,K.w)}</b></td><td>${D?`<span class="pill ${D.d==='ok'?'ok':'err'}">${D.d==='ok'?'Zatwierdzona':'Odrzucona'}</span>`:`<button class="btn maly" data-idz="ceny" data-c="${c}">Zdecyduj</button>`}</td></tr>`}).join('')}
+const lk=(l,f)=>l.map(x=>`<b>${KAT[x.c]}</b> (${f(x)})`).join(', ');
+const ODP=[
+ ['Co zrobić najpierw?',/najpierw|priorytet|zacz/,k=>{const w=KAN[k].w,l=wiersze(k).filter(x=>!x.D).slice(0,3);return l.length?'Największe różnice do rynku: '+l.map(x=>`<b>${KAT[x.c]}</b>: ${x.n&&Math.abs(x.P.cena-x.n)<.01?'zostawić cenę '+kw(x.n,w):`propozycja ${kw(x.P.cena,w)}${x.n?` zamiast ${kw(x.n,w)}`:''}`}`).join('; ')+'.':'Wszystkie kategorie mają już decyzję.'}],
+ ['Gdzie jesteśmy za drodzy?',/drog|drod/,k=>{const l=wiersze(k).filter(x=>x.r>.1);return KAN[k].nowy?'Jeszcze tu nie sprzedajemy, więc nie ma czego porównać.':l.length?`Ponad 10% powyżej rynku: ${lk(l,x=>pr(x.r))}.`:'W żadnej kategorii nie przekraczamy rynku o więcej niż 10%.'}],
+ ['Gdzie mogliśmy przecenić za mocno?',/przecen|promoc|rabat/,k=>{if(naszePrz(k,'k0')===null)return'W tym kanale nie mamy danych o naszych przecenach. W aplikacji będą z ERP.';const l=wiersze(k).filter(x=>x.W[1]==='Może zbyt duża przecena');return l.length?`Jesteśmy tańsi od rynku i przeceniamy większą część oferty: ${lk(l,x=>`u nas ${proc(naszePrz(k,x.c))}, rynek ${proc(x.R.sale)}`)}. Warto sprawdzić, czy cena może wzrosnąć.`:'Nie widać takich kategorii.'}],
+ ['Kto ostatnio zmienił ceny?',/zmieni|obniż|podni/,()=>'Od zeszłego tygodnia (dane wymyślone): '+MARKI.filter(m=>m[4]||m[5]).map(m=>m[5]?`<b>${m[0]}</b> pojawiła się w kanale`:`<b>${m[0]}</b> ${m[4]<0?'obniżyła':'podniosła'} ceny o ${Math.abs(Math.round(m[4]*100))}%`).join(', ')+'.'],
+ ['Czego brakuje w naszej ofercie?',/brak|luk|asortyment|ofer/,k=>{if(KAN[k].nowy)return'Jeszcze tu nie sprzedajemy.';const l=Object.keys(KAT).flatMap(c=>seg(k,c).map(([s,r,m])=>[c,s,r,m])).filter(x=>x[2]-x[3]>=10).sort((a,b)=>(b[2]-b[3])-(a[2]-a[3])).slice(0,3);return l.length?'Największe luki: '+l.map(([c,s,r,m])=>`<b>${KAT[c]}, ${s}</b> (rynek ${r}%, my ${m}%)`).join(', ')+'.':'Nie widać dużych luk.'}],
+ ['Gdzie sprzedać końcówki kolekcji?',/końc|wyprzed|kana|strateg/,()=>{const l=Object.keys(KAN).filter(k=>!KAN[k].nowy).map(k=>{const w=wiersze(k),i=w.reduce((a,x)=>a+x.R.ile,0);return[KAN[k].n,w.reduce((a,x)=>a+x.R.ile*x.R.sale,0)/i]}).sort((a,b)=>b[1]-a[1]).slice(0,2);return`Najwięcej przecen jest w kanałach: ${l.map(([n,s])=>`<b>${n}</b> (${proc(s)} oferty)`).join(' i ')}. Tam końcówki kolekcji najmniej zaszkodzą cenom regularnym. Dane są głównie wymyślone.`}],
+ ['Co pokazuje podział na materiały?',/materia|(?<!ba)wełn|poliest|skład/,k=>{const l=['k2','k4'].map(c=>[c,BAZA[k][c][1],rynek(k,c).med,materialy(k,c).find(m=>m.n==='wełna')]);return KAN[k].nowy?'Jeszcze tu nie sprzedajemy, więc nie ma czego porównać.':l.map(([c,n,r,m])=>`<b>${KAT[c]}</b>: razem ${pr(n/r-1)} do rynku, a tylko wełna ${pr(m.d)}`).join('; ')+'. Dlatego wełnę i poliester trzeba porównywać osobno. '+(praw(k,'k2')?.mat?'Ceny rynku są prawdziwe, nasze przykładowe.':'Ceny rynku według materiału są wymyślone.')}]];
+// WYMYŚLONE na potrzeby makiety: wynik badania Rumunii i Słowacji
+const WZN=Object.fromEntries([['ro','R'],['sk','S']].map(([k,l])=>[k,[[`Marka ${l}1`,'Wyraźnie tańsza','ok','Odczytany'],[`Marka ${l}2`,'Podobna','ok','Odczytany'],[`Marka ${l}3`,'Droższa','ok','Odczytany'],[`Marka ${l}4`,'Bez oceny, brak cen','err','Odmowa automatycznego odczytu']]]));
+const mojaN=(k,c)=>k==='ro'?BAZA['ro-em'][c][1]:LT[c].med;
+const wymR=k=>({waluta:k==='ro'?'RON':'EUR',marki:[.62,1.04,1.38].map((f,i)=>({n:WZN[k][i][0],kat:Object.fromEntries(KN.map(([n,c],j)=>[n,{med:kon(mojaN(k,c)*(f+j*.03),k==='ro'?'RON':'EUR'),l:[64,48,27][i]-j*9}]))}))});
+let CZ=[];
+function rysAI(){const k=S.kanal,pw=Object.keys(KAT).filter(c=>praw(k,c)).map(c=>KAT[c].toLowerCase());$('#ai-zr').textContent=pw.length?`Prawdziwe dane rynku: ${pw.join(', ')}. Pozostałe są wymyślone na potrzeby makiety.${nasza(KAN[k])?'':' Nasze ceny w tym kanale są przykładowe.'}`:'Ceny rynku są wymyślone na potrzeby makiety.';$('#ai-pods').innerHTML=[0,2,4].map((i,j)=>`<li><span>${j+1}</span><span>${ODP[i][2](k)}</span></li>`).join('');
+ $('#ai-pyt').innerHTML=ODP.map((o,i)=>`<button class="btn maly" data-pyt="${i}">${o[0]}</button>`).join('');
+ $('#ai-czat').replaceChildren(...CZ.map(([kto,t,html])=>{const e=document.createElement('div');e.className='dym '+kto;if(html)e.innerHTML=t;else e.textContent=t;return e}))}
+function pytaj(t,i){const o=i===undefined?ODP.find(x=>x[1].test(t.toLowerCase())):ODP[i];CZ.push(['ja',t],['ai',`<span class="caps">${KAN[S.kanal].n}</span>`+(o?o[2](S.kanal):'W makiecie odpowiadam tylko na pytania podobne do tych z listy. W aplikacji AI ma rozumieć pytania zadane własnymi słowami.'),1]);rysAI()}
+const CZYTA=[['Niemiecki','Herrenhemd Slim Fit aus Leinen, marineblau. Bisher 59,95 €, jetzt 39,95 €',['Koszule','slim','len','granatowy','39,95 EUR','59,95 EUR','−33%']],
+ ['Rumuński','Sacou bărbați din lână, croială regular, gri închis. Preț vechi 899,99 Lei, preț nou 629,99 Lei',['Marynarki','regular','wełna','ciemnoszary','629,99 RON','899,99 RON','−30%']],
+ ['Litewski','Vyriškas kostiumas, slim, juodas. Kaina 289,00 €',['Garnitury','slim','nie podano','czarny','289,00 EUR','nie podano','brak']]];
+let cz=0;
+function rysCzyta(){const[j,t,v]=CZYTA[cz];$('#cz-t').textContent=t;$('#cz-b').innerHTML=[['Język',j],...['Kategoria','Krój','Materiał','Kolor','Cena bieżąca','Cena regularna','Przecena'].map((n,i)=>[n,v[i]])].map(([a,b])=>`<tr><td>${a}</td><td><b>${b}</b></td></tr>`).join('')}
+const esc=t=>t.replace(/[&<>"]/g,c=>'&#'+c.charCodeAt(0)+';'),mediana=l=>{const s=[...l].sort((a,b)=>a-b),i=s.length>>1;return s.length%2?s[i]:(s[i-1]+s[i])/2};
+const nasze=c=>SKLEP.p.filter(x=>x[2].includes(Object.keys(KAT).indexOf(c)));
+const skala=(k,c)=>(BAZA[k][c][1]??SKLEP.kat[c].med*KAN[k].x)/SKLEP.kat[c].med; // 1 = prawdziwa cena ze sklepu
+const REM={'bawełna':B_,'len':L_,'wełna':W_,'skóra':/skór|zamsz/i};
+// ostatni wiersz zbiera nasze produkty bez materiału w nazwie; w danych z Zalando są nim syntetyki
+const listaM=(k,c)=>praw(k,c)?.mat?.map(([n,u,med,l])=>[n,REM[n]??0,u,0,med,l])??MAT[c]??[];
+const pasujeM=(L,i)=>x=>{const j=L.findIndex(m=>m[1]&&m[1].test(x[0]));return(j<0?L.length-1:j)===i};
+function materialy(k,c){const R=rynek(k,c),w=KAN[k].w,LM=listaM(k,c);return LM.map(([n,re,u,f,med,lr],i)=>{const l=nasze(c).filter(pasujeM(LM,i)),r=med??kon(R.med*f,w),my=l.length?(skala(k,c)===1?mediana(l.map(x=>x[3])):kon(mediana(l.map(x=>x[3]))*skala(k,c),w)):null;return{n,re,u,r,my,lr,reszta:i===LM.length-1,ile:l.length,d:my?my/r-1:null}})}
+const typowy=l=>{if(!l.length)return;const m=mediana(l.map(x=>x[3]));return[...l].sort((a,b)=>Math.abs(a[3]-m)-Math.abs(b[3]-m))[0]};
+const sztuki=(m,c)=>m.l*(3+(m.n.charCodeAt(6)+Object.keys(KAT).indexOf(c))%6);
+function rysOferta(){const k=S.kanal,c=S.kat,K=KAN[k],w=K.w,pw=Object.keys(KAT).filter(x=>praw(k,x)),q=pw.length>0,cs=q?pw:Object.keys(KAT),D=cs.map(x=>({c:x,R:rynek(k,x)})),suma=D.reduce((a,x)=>a+x.R.ile,0),nsum=cs.reduce((a,x)=>a+SKLEP.kat[x].ile,0);
+ $('#o-pod').textContent=`${K.n} · udział kategorii, marki, materiały i podobne produkty`;
+ for(const i of['#o-zr','#o-zr2']){$(i).textContent=q?'Prawdziwe, '+data(k):'Dane wymyślone';$(i).className='pill '+(q?'ok':'wym')}
+ const za=k==='de-za',bz=za?'widać tylko przy niektórych':q?'nie zebrano':'kanał nie pokazuje';
+ $('#tbl-ud').innerHTML=D.sort((a,b)=>b.R.ile-a.R.ile).map(({c:x,R})=>{const r=Math.round(R.ile/suma*100),m=Math.round(SKLEP.kat[x].ile/nsum*100);return`<tr${x===c?' class="my"':''}><td><b>${KAT[x]}</b></td><td class="num">${pl(R.ile)}</td><td class="udz"><div class="sl"><i style="width:${r}%"></i><span>rynek ${r}%</span></div><div class="sl my"><i style="width:${m}%"></i><span>nasz sklep ${m||'poniżej 1'}%</span></div></td><td class="num"><b>${kw(R.sr,w)}</b></td><td class="num">${kw(R.med,w)}${odL(R,w)}</td><td class="num">${SZT[k]?pl(R.l.reduce((a,y)=>a+sztuki(y,x),0)):`<span class="muted">${bz}</span>`}</td></tr>`}).join('');
+ $('#o-op').textContent=`To udział w liczbie ofert, nie w sprzedaży. Sprzedaży konkurencji nie widać na stronach. „Nasz sklep” to prawdziwa oferta sklepu w Polsce.${za?` Porównujemy trzy zebrane kategorie, bez marek odrzuconych przez zespół.`:q?' Porównujemy trzy odczytane kategorie czterech sklepów.':''}${SZT[k]?' W makiecie zakładamy, że ten kanał pokazuje liczbę sztuk. Trzeba to sprawdzić.':''}`;
+ $('#om-op').textContent=ZR[k]?.nm?`${ZR[k].marki.length} marek z największą liczbą ofert, wszystkich jest ${ZR[k].nm}.`:'';
+ const M={};for(const{c:x,R}of D)for(const m of R.l)(M[m.n]??=[]).push({x,m});
+ $('#tbl-om').innerHTML=za?ZAL.marki.map(m=>`<tr><td><b>${m.n}</b></td><td>${SKAD[m.n]??'—'}</td><td class="num">${pl(m.l)}</td><td><b>${KAT[m.k]}</b>, ${Math.round(m.lk/m.l*100)}% ofert marki</td><td class="num">${kw(m.sr,w)}</td><td class="num"><span class="muted">${bz}</span></td></tr>`).join(''):Object.entries(M).map(([n,l])=>({n,l,ile:l.reduce((a,y)=>a+y.m.l,0),t:[...l].sort((a,b)=>b.m.l-a.m.l)[0]})).sort((a,b)=>b.ile-a.ile).map(({n,l,ile,t})=>{const gc=n==='Giacomo Conti';return`<tr><td><b>${n}</b></td><td>${q?'Polska':SKAD[n]??(k==='ay'?'do ustalenia':K.kr)}</td><td class="num">${pl(ile)}</td><td>${gc?'<span class="muted">nie wiadomo, odczytaliśmy tylko pierwsze strony</span>':`<b>${KAT[t.x]}</b>, ${Math.round(t.m.l/ile*100)}% ofert marki`}</td><td class="num">${gc?'—':kw(t.m.sr,w)}</td><td class="num">${SZT[k]?pl(l.reduce((a,y)=>a+sztuki(y.m,y.x),0)):`<span class="muted">${bz}</span>`}</td></tr>`}).join('');
+ const pm=!!praw(k,c)?.mat;$('#m-zr').textContent=pm?'Ceny i udziały rynku prawdziwe, '+data(k):'Ceny i udziały rynku wymyślone';$('#m-zr').className='pill '+(pm?'ok':'wym');
+ const L=materialy(k,c),R=rynek(k,c),my=BAZA[k][c][1],s1=skala(k,c)===1;$('#m-tyt').textContent=`${KAT[c]}: cena według materiału`;
+ const g=L[0],ogol=my?my/R.med-1:null;
+ $('#m-tre').innerHTML=!L.length?'<div class="pusto">Dla tej kategorii makieta nie ma podziału na materiały. Zobacz np. marynarki albo garnitury.</div>':`${ogol!==null&&g.d!==null?`<p class="wniosek">Bez podziału różnica do rynku wynosi <b>${pr(ogol)}</b>. Gdy porównamy tylko materiał „${g.n}”, wynosi <b>${pr(g.d)}</b>.</p>`:''}<div class="przew"><table class="tbl"><thead><tr><th>Materiał</th><th class="num">Udział w ofercie rynku</th><th class="num">Cena rynku</th><th class="num">${my?'Nasza cena':'Nasza cena, przeliczona'}</th><th class="num">Różnica</th><th class="num">Nasze produkty</th></tr></thead><tbody>${L.map(m=>`<tr><td><b>${m.n}</b>${m.reszta?'<div class="muted">u nas: inny materiał albo brak w nazwie</div>':''}</td><td class="num">${m.u}%${m.lr?`<div class="muted">oferty: ${m.lr}</div>`:''}</td><td class="num">${kw(m.r,w)}</td><td class="num"><b>${m.my?kw(m.my,w):'—'}</b></td><td class="num">${m.d===null?'—':pr(m.d)}</td><td class="num">${m.ile}</td></tr>`).join('')}</tbody></table></div><p class="muted opis">Nasze produkty dzielimy na razie po słowach w nazwie w polskim sklepie, np. „wełniana”. ${s1?'Nasze ceny są prawdziwe.':`Nasze ceny są przeliczone ze sklepu, więc ${pm?'':'też '}przykładowe.`} Dokładny podział wymaga składu każdego produktu.${pm?' Skład konkurencji agent odczytał z kart produktów. Materiały z mniej niż 5 ofertami pomijamy.':''}</p>`;
+ const LM=listaM(k,c),gr=LM.length?LM.map((m,i)=>[typowy(nasze(c).filter(pasujeM(LM,i))),m[1]?m[0]:null,L[i].r]):nasze(c).slice(0,3).map(x=>[x,null,R.med]);
+ $('#tbl-pod').innerHTML=gr.filter(x=>x[0]).map(([x,m,r],i)=>{const cn=skala(k,c)===1?x[3]:kon(x[3]*skala(k,c),w),ic=kon(r*[.94,1.07,.9,1.03][i%4],w);return`<tr><td><a href="https://www.pakolorente.com/${esc(x[1])}" target="_blank" rel="noopener">${esc(x[0])}</a></td><td><b>Marka ${'ABCF'[i%4]}</b>, ${KAT[c].toLowerCase()}${m?', '+m:''}</td><td class="num">${kw(cn,w)}</td><td class="num">${kw(ic,w)}</td><td class="num">${pr(cn/ic-1)}</td><td>${m?'<span class="pill ok">kategoria i materiał</span>':'<span class="pill warn">tylko kategoria, brak składu</span>'}</td></tr>`}).join('')}
+const PIL=['k0','k2','k4'].flatMap((c,j)=>{const l=nasze(c).filter(x=>c!=='k4'||/garnitur (m|w)/i.test(x[0])),o=Array.from({length:6},(_,i)=>l[Math.floor((i+.5)*l.length/6)]);return o.map((x,i)=>({x,c,sp:[64,31,18][j]-i*[5,3,2][j],m:[58,52,49][j]-i*2}))});
+const skladN=t=>{const m=[['wełna',W_],['len',L_],['bawełna',B_]].filter(([,r])=>r.test(t)).map(y=>y[0]);return m.join(', ')};
+function rysPilot(){$('#tbl-pil').innerHTML=PIL.map(({x,c,sp,m})=>`<tr><td><a href="https://www.pakolorente.com/${esc(x[1])}" target="_blank" rel="noopener">${esc(x[0])}</a></td><td>${KAT[c]}</td><td class="num">${kw(x[3],'zł')}</td><td>${skladN(x[0])?`${skladN(x[0])} <span class="muted">(z nazwy, bez %)</span>`:'<span class="pill warn">do uzupełnienia</span>'}</td><td class="num">${sp} szt.</td><td class="num">${m}%</td></tr>`).join('')}
+function rysPor(){const c=S.kat;$('#tbl-por').innerHTML=Object.entries(KAN).map(([k,K])=>{const R=rynek(k,c),n=BAZA[k][c][1];return`<tr${k===S.kanal?' class="my"':''}><td><b>${K.n}</b><div class="muted">${praw(k,c)?'prawdziwe ceny rynku':'dane wymyślone'}</div></td><td class="num">${n?kw(n,K.w):'—'}</td><td class="num">${kw(R.med,K.w)}</td><td class="num">${n?pr(n/R.med-1):'—'}</td><td class="num">${proc(R.sale)}</td><td>${charakter(R.sale)}</td><td>${k===S.kanal?'':`<button class="btn maly cichy" data-kanal="${k}">Pokaż</button>`}</td></tr>`}).join('')}
+function rysDod(){const l=S.dod[S.kanal]??[];$('#d-lista').replaceChildren(...l.map((n,i)=>{const e=document.createElement('li'),a=document.createElement('span'),t=document.createElement('span'),b=document.createElement('button');a.textContent='+';t.textContent=n+' · czeka na odczyt ';b.className='btn maly cichy';b.dataset.usun=i;b.textContent='Usuń';t.append(b);e.append(a,t);return e}))}
+function rysRynek(){const k=S.kanal,c=S.kat,K=KAN[k],R=rynek(k,c),n=BAZA[k][c][1],P=propozycja(k,c),o=n??P.cena,r=o/R.med-1;
+ const Q=praw(k,c),zr=Q?data(k):'wymyślone';
+ $('#r-tytul').textContent=Q&&!nasza(K)?`${KAT[c]}: ceny konkurencji, ${K.n}`:n?`${KAT[c]}: jesteśmy ${Math.abs(r)<.03?'na poziomie rynku':Math.abs(Math.round(r*100))+'% '+(r>0?'drożsi':'tańsi')+' niż rynek'}`:`${KAT[c]}: rynek przed naszym wejściem`;
+ $('#r-pod').textContent=k==='de-za'&&Q?`Prawdziwe ceny konkurencji, ${data(k)} · nasza cena jest przykładowa`:Q?`${K.n} · prawdziwe ceny ze sklepów ${R.l.map(m=>m.n).join(', ')}, ${data(k)}${c==='k4'?' · garnitur = marynarka + spodnie':''}`:`${K.n} · ceny konkurencji są wymyślone na potrzeby makiety, więc wynik pokazuje tylko działanie narzędzia`;
+ $('#zrodlo').textContent=Q?'Prawdziwe ceny konkurencji':'Dane wymyślone na potrzeby makiety';
+ $('#liczniki').innerHTML=[['Cena rynku',kw(R.med,K.w),'środkowa, '+zr+odL(R,K.w)],[n?'Nasza cena':'Cena startowa',kw(o,K.w),n?(nasza(K)?'środkowa, ze sklepu 22.12':'wymyślona, będzie z ERP'):'propozycja systemu'],['Oferta konkurencji',R.ile.toLocaleString('pl-PL'),`produktów, ${marek(R.nm??R.l.length)}, ${zr}`],['Charakter kanału',charakter(R.sale),`${Math.round(R.sale*100)}% w przecenie, ${zr}`]]
+  .map(([a,b,d])=>`<div class="licznik"><div class="caps">${a}</div><div class="wart">${b}</div><div class="op">${d}</div></div>`).join('');
+ const mx=Math.max(...R.l.map(m=>m.max),o)*1.02,x=v=>v/mx*100;
+ $('#pasma').innerHTML=`<div class="pasmo os"><span></span><div class="tor"><em style="left:${x(o)}%">${n?'my':'start'} ${kw(o,K.w)}</em></div><span></span></div>`+[...R.l].sort((a,b)=>a.med-b.med).map(m=>`<div class="pasmo${realna(k,c,m)?'':' slaba'}"><span>${m.n}${m.nowa?' <span class="pill warn">nowa</span>':''}</span><div class="tor" title="${kw(m.min,K.w)} – ${kw(m.max,K.w)}"><i style="left:${x(m.min)}%;width:${x(m.max-m.min)}%"></i><b style="left:${x(m.med)}%"></b><u style="left:${x(o)}%"></u></div><span class="num">${kw(m.med,K.w)}</span></div>`).join('')+'<p class="muted opis">Pasek: od najniższej do najwyższej ceny. Czarny znacznik: cena środkowa marki. Jaśniejsze wiersze to marki spoza realnej konkurencji.'+(R.nm?` Pokazujemy ${marek(R.l.length)} z największą liczbą ofert.`:'')+'</p>';
+ const F=[1.09,1.08,1.08,1.05,1.02,1.03,1.02,1],h=F.map(f=>R.med*f),W=440,H=170,lo=Math.min(...h,o)*.93,hi=Math.max(...h,o)*1.05,X=i=>12+i*(W-24)/7,Y=v=>H-26-(v-lo)/(hi-lo)*(H-50);
+ $('#trend').innerHTML=`<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Cena rynku i nasza cena przez 8 tygodni"><path d="M${h.map((v,i)=>X(i)+' '+Y(v)).join('L')}" fill="none" stroke="#000" stroke-width="2.5"/><path d="M${X(0)} ${Y(o)}H${X(7)}" stroke="#777" stroke-width="2" stroke-dasharray="6 5"/>${h.map((v,i)=>`<circle cx="${X(i)}" cy="${Y(v)}" r="3.5"/>`).join('')}<text x="12" y="${H-4}">2.11</text><text x="${W-12}" y="${H-4}" text-anchor="end">21.12</text></svg><p class="muted opis"><b class="lin"></b> rynek, teraz ${kw(R.med,K.w)} &nbsp; <b class="lin prz"></b> ${n?'nasza cena':'cena startowa'} ${kw(o,K.w)}</p>`;
+ $('#zmiany').innerHTML=(Q?MARKI.map(([n,,l,,z,nowa])=>({n,l:Math.round(l*KROT[c]),z,nowa})):R.l).filter(m=>m.z||m.nowa).map(m=>m.nowa?`<li><span>+</span><span><b>${m.n}</b> pojawiła się w kanale: ${m.l} produktów</span></li>`:`<li><span>${m.z<0?'↓':'↑'}</span><span><b>${m.n}</b> ${m.z<0?'obniżyła':'podniosła'} ceny średnio o ${Math.abs(Math.round(m.z*100))}%</span></li>`).join('')}
+const przO=(n,w,t)=>`<button class="btn maly cichy" data-ocena="${n}" data-w="${w}">${t}</button>`,nowaM=k=>ZR[k]?'Marka H':'Marka F';
+function rysMarki(){const k=S.kanal,c=S.kat,w=KAN[k].w,l=[...marki(k,c),...praw(k,c)?.poza??[]],oc=m=>S.ocena[k+c+m.n],R=rynek(k,c);
+ $('#tbl-marki tbody').innerHTML=[...l].sort((a,b)=>(oc(a)===false)-(oc(b)===false)||realna(k,c,b)-realna(k,c,a)||b.l-a.l).map(m=>{const r=realna(k,c,m),o=oc(m);return`<tr><td><b>${m.n}</b>${m.nowa?' <span class="pill warn">nowa</span>':''}${m.linie?`<div class="muted">${m.linie.map(([n,l,x])=>`${n}: ${l}, ${kw(x,w)}`).join('<br>')}</div>`:''}</td><td class="num">${praw(k,c)&&m.n==='Giacomo Conti'?'<span class="muted">pierwsze</span> ':''}${m.l}</td><td class="num">${kw(m.med,w)}${odL(m,w)}</td><td class="num">${m.reg===undefined?'—':m.reg===null?'brak danych':kw(m.reg,w)}</td><td class="num">${pr(m.med/odn(k,c)-1)}</td><td class="num">${proc(m.s)}</td><td><span class="pill ${r?'ciemna':''}">${r?'Realna konkurencja':'Poza konkurencją'}</span><div class="muted">${o===undefined?'ocena systemu':o?'ocena zespołu':'ocena zespołu, nie zbieramy'}</div></td><td><div class="ak lewo">${o===false?przO(m.n,'','Zbieraj znowu'):(o?'':przO(m.n,'tak','To konkurencja'))+przO(m.n,'nie','To nie konkurencja')}</div></td></tr>`}).join('');
+ const bez=l.filter(m=>oc(m)===undefined).length+(S.reszta[k+c]?0:Math.max(0,(R.nm??0)-R.l.length)),tak=l.some(oc);
+ $('#reszta').textContent=`Pozostałe to nie konkurencja (${bez})`;$('#reszta').disabled=!tak||!bez;
+ $('#reszta-op').textContent=!bez?'Wszystkie marki w tej kategorii mają ocenę zespołu.':tak?'Zamyka przegląd: marki bez oceny zespołu nie będą dalej zbierane.':'Najpierw oznacz co najmniej jedną markę jako konkurencję.';
+ $('#ma-op').textContent=(R.nm>R.l.length?`Pokazujemy ${marek(R.l.length)} z największą liczbą ofert z ${R.nm}. `:'')+'Linie jednej marki liczymy razem, a podział widać pod nazwą. Marek ocenionych jako „To nie konkurencja” agent już nie zbiera, więc po 28 dniach znikają też z ceny rynku. Marki bez oceny zespołu zbiera dalej.'+(praw(k,c)&&!nasza(KAN[k])?' Nasza cena w tym kanale jest przykładowa, dlatego oceny systemu i zespołu też są przykładowe.':'');
+ const nm=nowaM(k),on=S.ocena[k+'k0'+nm];
+ $('#nowe-m').innerHTML=`<div class="odcz"><div><b>${nm}</b> <span class="pill warn">nowa</span><div class="muted">zebrana w całości: koszule 34, marynarki 12, garnitury 6</div></div><div class="ak">${on===undefined?'<button class="btn maly" data-nowa="tak">To konkurencja</button><button class="btn maly" data-nowa="nie">To nie konkurencja</button>':`<span class="pill ${on?'ciemna':''}">${on?'Konkurencja, zbieramy dalej':'Poza konkurencją, nie zbieramy'}</span><button class="btn maly cichy" data-nowa="">Zmień</button>`}</div></div>`;}
+function ocen(klucze,w,t,reszta){const o={...S.ocena},r={...S.reszta};for(const x of klucze)if(w)S.ocena[x]=w==='tak';else delete S.ocena[x];if(reszta)S.reszta[reszta]=true;rysuj();toast(t,()=>{S.ocena=o;S.reszta=r})}
+function rysCeny(){const k=S.kanal,w=KAN[k].w;
+ for(const[i,s]of[['poz',(S.poz>0?'+':'')+S.poz+'%'],['mar',S.mar+'%'],['max','±'+S.max+'%']]){$('#i-'+i).value=S[i];$('#o-'+i).textContent=s}
+ $('#lista-cen').innerHTML=Object.keys(KAT).map(c=>{const D=S.dec[k+c],P=D?.P??propozycja(k,c),d=D?.d,sp=sprz(k,c);
+  const dl=[`Cena rynku to ${kw(P.med,w)}${praw(k,c)?' (prawdziwa)':' (wymyślona)'}.`,P.pow==='wlasna'?`Cena wpisana ręcznie, system proponował ${kw(P.syst,w)}.${P.marza<S.mar/100?' <b>Uwaga: marża jest poniżej ustawionego progu.</b>':''}`:P.pow==='konflikt'?`<b>Uwaga: próg marży wymaga zmiany większej niż ustawiony limit.</b>`:P.pow==='marza'?`Cenę podnosi próg marży.`:P.pow==='limit'?`Zmianę ogranicza ustawiony limit.`:`Propozycja trzyma ustawioną pozycję względem rynku.`,`Marża po zmianie: ${Math.round(P.marza*100)}%.`].join(' ');
+  return`<div class="card prop" data-prop="${c}"><div><h3>${KAT[c]}</h3><p>${dl}</p></div><div class="liczby"><div><span class="caps">Dziś</span><b>${P.nasza?kw(P.nasza,w):'brak'}</b></div><div><span class="caps">${d==='ok'?'Zatwierdzona':'Propozycja'}</span><b class="duza">${kw(P.cena,w)}</b></div><div><span class="caps">Zmiana</span><b>${P.zm===null?'nowa':pr(P.zm)}</b></div><div><span class="caps">Sprzedaż 4 tyg.</span><b>${sp===null?'—':pr(sp/100)}</b></div></div><div class="ak">${d?`<span class="pill ${d==='ok'?'ok':'err'}">${d==='ok'?'Zatwierdzona':'Odrzucona'}</span><button class="btn maly cichy" data-dec="" data-c="${c}">Zmień decyzję</button>`:`<label class="wlasna"><span>Twoja cena</span><input inputmode="decimal" data-wl="${c}" value="${S.wp[k+c]??P.cena.toFixed(2).replace('.',',')}"> ${w}</label><button class="btn glowny" data-dec="ok" data-c="${c}">Zatwierdź</button><button class="btn" data-dec="nie" data-c="${c}">Odrzuć</button>`}</div></div>`}).join('');}
+const pl=n=>n.toLocaleString('pl-PL'),prz=x=>x[5]&&x[5]>x[3]+.01?1-x[3]/x[5]:0;let ile=50;
+function rysSklep(){const V=Object.entries(SKLEP.kat),pp=SKLEP.p.filter(prz).length;
+ $('#n-pod').textContent=`${pl(SKLEP.p.length)} produktów w ${V.length} kategoriach odzieży i obuwia · ${Math.round(pp/SKLEP.p.length*100)}% w przecenie · pobrane ${SKLEP.data} · bez akcesoriów · w sklepie litewskim ${pl(SKLEP_LT.ile)} produktów`;
+ $('#tbl-kat').innerHTML=V.map(([c,v])=>`<tr><td><b>${v.n}</b></td><td class="num">${v.ile}</td><td class="num">${kw(v.med,'zł')}</td><td class="num">${kw(v.reg,'zł')}</td><td class="num">${kw(v.min,'zł')} – ${kw(v.max,'zł')}</td><td class="num">${Math.round(v.prom/v.ile*100)}%</td><td class="num">${LT[c].ile}</td><td class="num">${kw(LT[c].med,'EUR')}</td></tr>`).join('')}
+function rysProd(){const bez=t=>t.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/ł/g,'l'),w=bez($('#p-q').value).split(/\s+/).filter(Boolean),kk=$('#p-kat').value,so=$('#p-sort').value;
+ let l=SKLEP.p.filter(x=>(kk===''||x[2].includes(+kk))&&w.every(y=>bez(x[0]).includes(y)));
+ if(so)l=[...l].sort((a,b)=>so==='r'?a[3]-b[3]:so==='m'?b[3]-a[3]:prz(b)-prz(a));
+ $('#p-ile').textContent=`${pl(l.length)} z ${pl(SKLEP.p.length)}`;$('#wiecej').hidden=l.length<=ile;const N=Object.values(KAT),e=t=>t.replace(/[&<>"]/g,c=>'&#'+c.charCodeAt(0)+';');
+ $('#tbl-prod').innerHTML=l.slice(0,ile).map(x=>`<tr><td><a href="https://www.pakolorente.com/${e(x[1])}" target="_blank" rel="noopener">${e(x[0])}</a></td><td>${x[2].map(i=>N[i]).join(', ')}</td><td class="num"><b>${kw(x[3],'zł')}</b></td><td class="num">${x[4]?kw(x[4],'zł'):'—'}</td><td class="num">${x[5]?kw(x[5],'zł'):'—'}</td><td class="num">${prz(x)?'−'+Math.round(prz(x)*100)+'%':'—'}</td></tr>`).join('')||'<tr><td colspan="6" class="muted">Nie ma takich produktów. Zmień wyszukiwanie albo kategorię.</td></tr>'}
+function rysAsort(){const k=S.kanal,c=S.kat,K=KAN[k],R=rynek(k,c),n=BAZA[k][c][1];
+ $('#a-pod').textContent=`${KAT[c]} · ${K.n} · gdzie konkurencja ma więcej oferty niż my`;
+ $('#segmenty').innerHTML=!seg(k,c).length?'<div class="pusto">Sklep nie dzieli tej kategorii na podkategorie.</div>':seg(k,c).map(([s,r,m])=>`<div class="segm"><b>${s}</b><div><div class="sl"><i style="width:${r}%"></i><span>rynek ${r}%</span></div>${n?`<div class="sl my"><i style="width:${m}%"></i><span>my ${m}%</span></div>`:''}</div>${n?(r-m>=10?'<span class="pill warn">Luka</span>':m-r>=10?'<span class="pill">Mamy dużo</span>':'<span></span>'):'<span></span>'}</div>`).join('')+`<p class="muted opis">Nasze udziały pochodzą z podkategorii i nazw w polskim sklepie. Cechy mogą się nakładać, więc nie sumują się do 100%. ${praw(k,c)?.seg?`Udziały rynku policzyliśmy z odczytu ${data(k)}. Kolory po obu stronach rozpoznaje ta sama reguła.`:'Udziały rynku są wymyślone na potrzeby makiety.'}</p>`;
+ const luka=seg(k,c).filter(([,r,m])=>r-m>=10).map(x=>x[0]),top=[...R.l].sort((a,b)=>b.l-a.l)[0],ch=charakter(R.sale);
+ $('#strategia').innerHTML=[n?(luka.length?`Rozważyć szerszą ofertę: <b>${luka.join(', ')}</b>.`:'Nie widać dużych luk w ofercie.'):!SEG[c].length?'Brak podziału na segmenty.':`Największy segment rynku to <b>${[...SEG[c]].sort((a,b)=>b[1]-a[1])[0][0]}</b>. Od niego warto zacząć ofertę.`,
+  ch==='Wyprzedażowy'?'Kanał jest <b>wyprzedażowy</b>: pasuje do końcówek kolekcji, a nowości lepiej trzymać w cenie regularnej gdzie indziej.':ch==='Mieszany'?'Kanał jest <b>mieszany</b>: nowości w cenie regularnej, przeceny tylko na wybrane modele.':'Kanał działa głównie w <b>cenie regularnej</b>: głębokie przeceny nie są tu potrzebne.',
+  `Najszerszą ofertę ma <b>${top.n}</b>: ${top.l} produktów.`].map((t,i)=>`<li><span>${i+1}</span><span>${t}</span></li>`).join('')}
+function rysKanaly(){
+ $('#tbl-kan').innerHTML=[['Polska · sklepy marek',KONK.data,pl(KONK.produkty),1,'Vistula, Bytom, Wólczanka i Giacomo Conti: koszule, marynarki, garnitury. Pozostałe kategorie są wymyślone.'],
+ ['Niemcy · Zalando',ZAL.data,pl(ZAL.produkty),1,'Zebrane przez agenta: koszule, marynarki, garnitury. Pozostałe kategorie są wymyślone.'],
+ ...Object.keys(WIEL).filter(x=>!ZR[x]).map(x=>[KAN[x].n,Object.keys(KAT).reduce((a,y)=>a+rynek(x,y).ile,0)]).map(([n,l])=>[n,'21.12.2026',pl(l),0,'Pokazuje, jak kanał będzie wyglądał po uruchomieniu.']),['About You','—','—',0,'Planowane od stycznia. Kraj do ustalenia.']]
+ .map(([a,d,n,p,o])=>`<tr><td><b>${a}</b></td><td>${d}</td><td class="num">${n}</td><td><span class="pill ${p?'ok':'wym'}">${p?'Prawdziwe':'Wymyślone'}</span></td><td>${o}</td></tr>`).join('');
+ $('#odczyty').innerHTML=ODCZ.length?ODCZ.map(o=>`<div class="odcz"><div><b>${o.m}: ${o.p}</b><div class="muted">${o.d}</div></div><div class="ak"><button class="btn maly" data-odcz="${o.id}" data-w="${o.a}">${o.a}</button><button class="btn maly" data-odcz="${o.id}" data-w="${o.b}">${o.b}</button></div></div>`).join(''):'<div class="pusto">Wszystkie odczyty sprawdzone.</div>';}
+function rysRynki(){const u=([h,j],t)=>`<a href="${h}" target="_blank" rel="noopener">${t}</a>`,mp=new Set(KRAJE.flatMap(k=>k[3].map(m=>m[0])));
+ $('#g-licz').innerHTML=[['Kraje',KRAJE.length,'salony, sklep albo marketplace'],['Salony',KRAJE.reduce((a,k)=>a+k[1],0),KRAJE.filter(k=>k[1]).map(k=>k[0]+' '+k[1]).join(', ')],['Własne sklepy',KRAJE.filter(k=>Array.isArray(k[2])).length,'Polska i Litwa'],['Marketplace’y',mp.size,[...mp].join(', ')]].map(([a,b,d])=>`<div class="licznik"><div class="caps">${a}</div><div class="wart">${b}</div><div class="op">${d}</div></div>`).join('');
+ $('#tbl-kraje').innerHTML=KRAJE.map(([k,s,e,m])=>`<tr><td><b>${k}</b></td><td class="num">${s||'—'}</td><td>${Array.isArray(e)?u([e[1]],e[0]):e||'—'}</td><td>${m.map(([n,h,j])=>`<span class="znak${j?' jest':''}">${j?'●':'○'}</span> ${u([h],n)}`).join(' &nbsp; ')||'—'}</td></tr>`).join('')+'<tr><td><b>Plany</b></td><td class="num">—</td><td colspan="2">Słowacja, docelowo Ukraina (<a href="https://xyz.pl/pako-lorente-gotowe-do-podboju-regionu-chce-potroic-przychody-do-450-mln-zl/" target="_blank" rel="noopener">artykuł</a>).</td></tr>';
+ $('#obec-h').innerHTML=`<tr><th>Marka</th>${OK_.map(x=>`<th>${x}</th>`).join('')}</tr>`;
+ $('#obec-b').innerHTML=OBEC.map(([n,...z],i)=>`<tr${i?'':' class="my"'}><td><b>${n}</b></td>${z.map((x,j)=>`<td class="znak${x&&x[1]?' jest':''}">${x?`<a href="${x[0]}" target="_blank" rel="noopener" aria-label="${n}, ${OK_[j]}: ${x[1]?'widziane na stronie':'według źródła'}">${x[1]?'●':'○'}</a>`:'—'}</td>`).join('')}</tr>`).join('')}
+const KN=[['koszule','k0'],['marynarki','k2'],['garnitury','k4']],PYT=['Kto tam sprzedaje?','Kto jest podobny do nas?','Ile kosztują podobne produkty?','Czy rynek żyje z przecen?','Jaka oferta tam dominuje?','Czy nasza cena się obroni?','Którym kanałem wejść?'];
+// stan: 2 = mamy dane, 1 = częściowo, 0 = brak
+const NOWE={sk:{n:'Słowacja',a:'moda-sk.example',w0:'EUR',vat:23,o:PYT.map(()=>[0,'—']),w:['Rozpoznanie jeszcze się nie zaczęło. Prasa wymienia Słowację w naszych planach.'],
+  x:{o:[[3,'Trzy lokalne marki z odczytanymi cenami. Czwarta strona odmówiła odczytu.'],[3,'Marka S2 ma podobne ceny i podobny udział garniturów.'],[3,'Ceny w tabeli niżej.'],[3,'Częściowo, w przecenie jest 34% oferty.'],[3,'Marynarki casual i koszule slim.'],[3,''],[3,'Najpierw ten marketplace, potem własny sklep internetowy.']],w:['<b>Rynek mieszany:</b> nowości mogą wejść w cenie regularnej.','<b>Ceny litewskie</b> pasują do poziomu Marki S2.','<b>Start:</b> marynarki casual i koszule slim.']}},
+ ro:{n:'Rumunia',a:'emag.ro',w0:'RON',vat:21,o:[[1,'Na eMAG są Ombre i wiele garniturów bez znanej marki. Lokalnych marek jeszcze nie szukaliśmy.'],[0,'—'],[0,'—'],[0,'—'],[0,'—'],[0,'—'],[1,'Już sprzedajemy na eMAG.']],w:['Rynek jest częściowo znany, bo mamy tam sprzedaż na eMAG. Kolejny krok: agent zbierze próbkę ofert.'],
+  x:{o:[[3,'Na eMAG są Ombre i wiele garniturów bez znanej marki (to widzieliśmy naprawdę). Cztery lokalne marki są wymyślone.'],[3,'Najbliżej nam do Marki R2. Marka R1 jest tańsza, a Marka R3 celuje wyżej.'],[3,'Ceny w tabeli niżej.'],[3,'Tak, w przecenie jest 55% oferty.'],[3,'Garnitury slim i koszule gładkie. Mało jest lnu.'],[3,''],[1,'Już sprzedajemy na eMAG.']],w:['<b>Zacząć od garniturów:</b> konkurencja jest głównie bez znanej marki.','<b>Koszule:</b> nie schodzić z ceną do poziomu Marki R1.','<b>Len:</b> luka w ofercie rynku na sezon letni.']}}};
+const KROKI=[['Rozpoznaje sklep','kraj, waluta, język i stawka VAT'],['Sprawdza dostęp','czy sklep pozwala na odczyt i pokazuje ceny dla tego kraju'],['Znajduje kategorie','lokalne nazwy koszul, marynarek i pozostałych'],['Zbiera próbkę','3–5 kategorii, razem 100–200 produktów'],['Ocenia podobieństwo','które marki mają ofertę i ceny podobne do naszych'],['Przygotowuje raport','ceny, przeceny, segmenty i lista braków']];
+// WYMYŚLONE: prowizja, dostawa i zwroty, próg marży oraz koszt produktu (BAZA)
+const koszty=k=>S.koszty[k]??={...Object.fromEntries(KN.map(([,c])=>[c,mojaN(k,c)])),vat:NOWE[k].vat,prow:20,dost:k==='ro'?25:5,prog:40},kosztP=(k,c)=>BAZA[k==='ro'?'ro-em':'lt-sk'][c][2];
+const marzaN=(k,c)=>{const Z=koszty(k),n=Z[c]/(1+Z.vat/100)*(1-Z.prow/100)-Z.dost;return n>0?(n-kosztP(k,c))/n:null};
+const pelneK=k=>Object.values(koszty(k)).every(x=>x!==null&&x>=0)&&KN.every(([,c])=>koszty(k)[c]>0);
+function opisMarzy(k){if(!pelneK(k))return'Uzupełnij wszystkie pola, żeby policzyć marżę.';const l=KN.map(([,c])=>[KAT[c],marzaN(k,c)]),z=koszty(k).prog/100,ok=l.filter(x=>x[1]!==null&&x[1]>=z).length;return`${ok===3?'Tak':ok?'Częściowo':'Nie'}, przy progu ${koszty(k).prog}%. Marża: ${l.map(([n,m])=>`${n.toLowerCase()} ${m===null?'poniżej zera':Math.round(m*100)+'%'}`).join(', ')}.`}
+function rysKoszty(){const k=S.nowy,Z=koszty(k),w=NOWE[k].w0;$('#ko-pola').innerHTML=[...KN.map(([,c])=>[c,`${KAT[c]}, cena w ${w}`]),['vat','VAT w %'],['prow','Prowizja w %'],['dost',`Dostawa i zwroty w ${w}`],['prog','Najniższa marża w %']].map(([x,t])=>`<label><span class="caps">${t}</span><input inputmode="decimal" data-koszt="${x}" value="${Z[x]===null?'':String(Z[x]).replace('.',',')}"></label>`).join('')}
+function rysAgent(){const k=S.nowy,b=S.bad[k]??-1,Z=b>=6?WZN[k]:undefined;
+ $('#ag-kroki').innerHTML=KROKI.map(([t,o],i)=>`<div class="krok${i<b?' zrob':''}"><div class="nr">${i<b?'✓':i+1}</div><h4>${t}</h4><p>${o}</p></div>`).join('');
+ $('#ag-stan').textContent=b<0?'Nie zaczęto':b<6?'Pracuje…':'Dane wymyślone na potrzeby makiety';$('#ag-stan').classList.toggle('wym',b>=6);$('#zbadaj').hidden=!!Z||b>=0;$('#k-mar').hidden=!Z&&b<6;
+ $('#nm-b').innerHTML=Z?Z.map(([n,o,p,d])=>{const x=S.nm[k+n];return`<tr><td><b>${n}</b></td><td>${o}</td><td><span class="pill ${p}">${d}</span></td><td><div class="ak lewo">${x?`<span class="pill ${x==='ok'?'ok':'err'}">${x==='ok'?'Zatwierdzona':'Pominięta'}</span><button class="btn maly cichy" data-nm="${n}" data-w="">Zmień</button>`:`<button class="btn maly glowny" data-nm="${n}" data-w="ok">Zatwierdź</button><button class="btn maly" data-nm="${n}" data-w="nie">Pomiń</button>`}</div></td></tr>`}).join(''):'<tr><td colspan="4" class="muted">Tu pojawi się lista znalezionych marek. Makieta nie ma jeszcze danych dla tego sklepu.</td></tr>';
+ $('#nm-ile').textContent=Z?`zatwierdzone ${Z.filter(z=>S.nm[k+z[0]]==='ok').length} z ${Z.length}`:''}
+function zbadaj(k){S.bad[k]=0;rysAgent();const t=setInterval(()=>{if(++S.bad[k]>=6)clearInterval(t);rysNowy()},700)}
+function rysNowy(){rysAgent();const k=S.nowy,got=S.bad[k]>=6&&NOWE[k].x,N=got||NOWE[k],Z=got?wymR(k):undefined;
+ $('#tbl-pyt').innerHTML=PYT.map((p,i)=>`<tr><td>${i+1}</td><td><b>${p}</b></td><td><span class="pill ${['','warn','ok','wym'][N.o[i][0]]}">${['Brak','Częściowo','Gotowe','Wymyślone'][N.o[i][0]]}</span></td><td>${i!==5?N.o[i][1]:got?opisMarzy(k):'Po zebraniu próbki. Potrzebne są nasze planowane ceny i koszty.'}</td></tr>`).join('');
+ $('#ko-wynik').textContent=opisMarzy(k);
+ $('#k-nceny').hidden=!Z;$('#n-wnioski').innerHTML=N.w.map((t,i)=>`<li><span>${i+1}</span><span>${t}</span></li>`).join('');if(!Z)return;
+ $('#nc-h').innerHTML=`<tr><th>Kategoria</th><th class="num">My, planowana cena</th>${Z.marki.map(m=>`<th class="num">${m.n}${m.uwaga?' *':''}</th>`).join('')}</tr>`;
+ $('#nc-b').innerHTML=KN.map(([n,c])=>`<tr><td><b>${KAT[c]}</b></td><td class="num"><b>${koszty(k)[c]>0?kw(koszty(k)[c],Z.waluta):'—'}</b></td>${Z.marki.map(m=>{const x=m.kat[n];return`<td class="num">${x?`${kw(x.med,Z.waluta)}<div class="muted">${koszty(k)[c]>0?pr(x.med/koszty(k)[c]-1)+' · ':''}oferty: ${x.l}</div>`:'—'}</td>`}).join('')}</tr>`).join('');
+ $('#nc-op').innerHTML='Ceny marek i nasze ceny są wymyślone na potrzeby makiety.'}
+function rysuj(){$('#s-kanal').value=S.kanal;$('#s-kat').value=S.kat;rysStart();rysAI();rysCzyta();rysPor();rysDod();rysRynek();rysMarki();rysCeny();rysAsort();rysKanaly();rysOferta();}
+let modul='analiza';
+const html=document.documentElement,telefon=matchMedia('(max-width:900px)');
+function szuflada(o){html.classList.toggle('menu-open',o);$('#m-otworz').setAttribute('aria-expanded',o)}
+function moduly(o){$('#m-moduly').setAttribute('aria-expanded',o);$('#module-list').hidden=!o}
+function zwin(){$('#m-zwin').setAttribute('aria-expanded',!html.classList.toggle('menu-collapsed'))}
+// agent nie należy do żadnego modułu, więc menu zostaje przy ostatnio otwartym
+function menu(v){const a=$(`.views [data-widok=${v}]`),stopa=$('.menu-foot [data-widok=ai]');if(a)modul=a.closest('.views').dataset.m;
+ $$('.views').forEach(n=>n.hidden=n.dataset.m!==modul);$$('.views a').forEach(x=>x===a?x.setAttribute('aria-current','page'):x.removeAttribute('aria-current'));
+ $$('[data-modul]').forEach(x=>x.setAttribute('aria-current',x.dataset.modul===modul));stopa.setAttribute('aria-current',v==='ai');
+ const n=$(`.views[data-m=${modul}]`).dataset.nazwa;$('#m-modul').textContent=$('#t-modul').textContent=n;$('#t-widok').textContent=a?a.title:'Agent';moduly(false);szuflada(false)}
+function widok(v){$$('main section').forEach(s=>s.hidden=s.dataset.v!==v);menu(v);$('#wybor').hidden=['kanaly','projekt','sklep','rynki','nowy'].includes(v);$('#s-kat').parentElement.hidden=$('#zrodlo').hidden=['ceny','start','ai'].includes(v);if(v==='oferta')$('#zrodlo').hidden=true;scrollTo(0,0)}
+
+$('#s-kanal').innerHTML=[['Marketplace’y',1],['Sklepy marek',0]].map(([g,mp])=>`<optgroup label="${g}">${Object.entries(KAN).filter(([,v])=>v.mp===mp).map(([k,v])=>`<option value="${k}">${v.n}</option>`).join('')}</optgroup>`).join('');
+$('#s-kat').innerHTML=Object.entries(KAT).map(([k,v])=>`<option value="${k}">${v}</option>`).join('');
+$('#p-kat').innerHTML='<option value="">Wszystkie kategorie</option>'+Object.values(KAT).map((n,i)=>`<option value="${i}">${n}</option>`).join('');
+for(const i of['q','kat','sort'])$('#p-'+i).oninput=()=>{ile=50;rysProd()};rysSklep();rysPilot();rysProd();rysRynki();
+function nowyAdres(t){const a=t.trim().toLowerCase().replace(/^https?:\/\//,'').replace(/^www\./,'').split(/[\/?#]/)[0],k=Object.keys(NOWE).find(x=>NOWE[x].a===a);
+ if(!a)return toast('Wpisz adres sklepu.');if(!k)return toast(`Makieta ma tylko dwa przykłady: ${Object.values(NOWE).map(x=>x.a).join(' i ')}. W aplikacji podasz dowolny adres.`);otworzN(k)}
+function otworzN(k){S.nowy=k;$('#a-nowy').value=NOWE[k].a;$('#a-op').textContent=`Otwarty przykład: ${NOWE[k].n}, waluta ${NOWE[k].w0}.${k==='sk'?' Ten adres jest wymyślony.':''}`;rysKoszty();rysNowy()}
+$('#a-przyk').innerHTML=Object.entries(NOWE).map(([k,v])=>`<button type="button" class="btn maly" data-przyk="${k}">${v.a}</button>`).join('');$('#a-f').onsubmit=e=>{e.preventDefault();nowyAdres($('#a-nowy').value)};otworzN(S.nowy);
+$('#s-kanal').onchange=e=>{S.kanal=e.target.value;rysuj()};$('#s-kat').onchange=e=>{S.kat=e.target.value;rysuj()};
+for(const i of['poz','mar','max'])$('#i-'+i).oninput=e=>{S[i]=+e.target.value;rysuj()};
+$('#ai-f').onsubmit=e=>{e.preventDefault();const t=$('#ai-q').value.trim();if(t){pytaj(t);$('#ai-q').value=''}};
+document.addEventListener('input',e=>{const p=e.target.dataset?.koszt;if(p){const t=e.target.value.replace(/\s/g,'').replace(',','.');koszty(S.nowy)[p]=t===''||!(+t>=0)?null:+t;rysNowy()}
+ const c=e.target.dataset?.wl;if(c)S.wp[S.kanal+c]=e.target.value.replace(/[^\d,.\s]/g,'')});
+document.addEventListener('click',e=>{if(!e.target.closest('.modules'))moduly(false);if(e.target.id==='m-tlo')szuflada(false);const b=e.target.closest('button,a[data-widok]');if(!b)return;if(b.tagName==='A')e.preventDefault();const D=b.dataset;
+ if(b.id==='m-otworz')return szuflada(!html.classList.contains('menu-open'));if(b.id==='m-zwin')return zwin();if(b.id==='m-moduly')return moduly($('#module-list').hidden);
+ if(b.id==='wyloguj')return toast('W makiecie nie ma logowania.');if(D.skala){html.style.setProperty('--text-scale',D.skala);$$('[data-skala]').forEach(x=>x.setAttribute('aria-pressed',x===b));return}
+ if(D.widok)widok(D.widok);
+ else if(D.idz){S.kat=D.c;rysuj();widok(D.idz);if(D.idz==='ceny')$(`[data-prop=${D.c}]`).scrollIntoView({block:'center'})}
+ else if(D.pyt)pytaj(ODP[+D.pyt][0],+D.pyt);
+ else if(b.id==='cz-dalej'){cz=(cz+1)%CZYTA.length;rysCzyta()}
+ else if(D.kanal){S.kanal=D.kanal;rysuj();scrollTo(0,0)}
+ else if(D.usun!==undefined){S.dod[S.kanal].splice(+D.usun,1);rysDod()}
+ else if(b.id==='dodaj-m'){const n=$('#d-m').value.trim(),l=S.dod[S.kanal]??=[],ma=[...l,...marki(S.kanal,S.kat).map(m=>m.n)];if(!n)return toast('Wpisz nazwę marki.');if(ma.some(x=>x.toLowerCase()===n.toLowerCase()))return toast(`${n}: ta marka już jest na liście.`);l.push(n);$('#d-m').value='';rysDod();toast(`${n}: dodana do sprawdzenia.`)}
+ else if(b.id==='csv-z'){const k=S.kanal,t=x=>x===null?'':x.toFixed(2).replace('.',',');plik('zestawienie-MAKIETA.csv',[['Kanał','Kategoria','Nasza cena','Cena rynku','Źródło ceny rynku','Różnica %','Co widać','Cena proponowana lub zatwierdzona','Decyzja','Waluta'],...wiersze(k).map(x=>[KAN[k].n,KAT[x.c],t(x.n),t(x.R.med),x.q?'odczyt '+data(k):'wymyślona na potrzeby makiety',x.r===null?'':Math.round(x.r*100),x.W[1],t(x.P.cena),x.D?(x.D.d==='ok'?'zatwierdzona':'odrzucona'):'do decyzji',KAN[k].w])]);toast('Pobrano zestawienie dla kanału.')}
+ else if(D.ocena)ocen([S.kanal+S.kat+D.ocena],D.w,`${D.ocena}: ${D.w==='tak'?'to konkurencja, zbieramy dalej.':D.w==='nie'?'poza konkurencją, agent przestaje zbierać tę markę.':'agent znowu zbiera tę markę.'}`)
+ else if(D.nowa!==undefined)ocen(Object.keys(KAT).map(c=>S.kanal+c+nowaM(S.kanal)),D.nowa,`${nowaM(S.kanal)}: ${D.nowa==='tak'?'to konkurencja, zbieramy dalej.':D.nowa==='nie'?'poza konkurencją, agent przestaje ją zbierać.':'czeka na ocenę.'}`)
+ else if(b.id==='reszta'){const k=S.kanal+S.kat;ocen(marki(S.kanal,S.kat).map(m=>k+m.n).filter(x=>S.ocena[x]===undefined),'nie','Pozostałe marki są poza konkurencją.',k)}
+ else if(D.dec!==undefined&&D.c){const key=S.kanal+D.c,st=S.dec[key];let P=propozycja(S.kanal,D.c);if(D.dec==='ok'){const v=+(S.wp[key]??P.cena+'').replace(/\s/g,'').replace(',','.');if(!(v>0))return toast('Wpisz cenę większą od zera.');if(Math.abs(v-P.cena)>.004)P={...P,syst:P.cena,cena:v,pow:'wlasna',marza:marza(S.kanal,D.c,v),zm:P.nasza?v/P.nasza-1:null}}if(D.dec)S.dec[key]={d:D.dec,P};else delete S.dec[key];rysuj();if(D.dec)toast(`${KAT[D.c]}: ${D.dec==='ok'?'cena zatwierdzona. Cenę w ERP zmienia człowiek.':'propozycja odrzucona.'}`,()=>{if(st)S.dec[key]=st;else delete S.dec[key]})}
+ else if(D.odcz){const st=ODCZ;ODCZ=ODCZ.filter(o=>o.id!=D.odcz);rysuj();toast(`Zapisano: ${D.w}.`,()=>{ODCZ=st})}
+ else if(b.id==='csv'){const w=[];for(const k in KAN)for(const c in KAT){const d=S.dec[k+c];if(d?.d==='ok')w.push([KAN[k].n,KAT[c],d.P.nasza?.toFixed(2).replace('.',',')??'',d.P.cena.toFixed(2).replace('.',','),KAN[k].w])}
+  if(!w.length)return toast('Najpierw zatwierdź co najmniej jedną propozycję.');
+  plik('propozycje-cen-MAKIETA.csv',[['Kanał','Kategoria','Cena dziś','Nowa cena','Waluta'],...w]);toast(`Pobrano zatwierdzone propozycje: ${w.length}.`)}
+ else if(D.przyk)otworzN(D.przyk)
+ else if(D.nm){const k=S.nowy+D.nm,st=S.nm[k];if(D.w)S.nm[k]=D.w;else delete S.nm[k];rysAgent();if(D.w)toast(`${D.nm}: ${D.w==='ok'?'marka zatwierdzona do porównania.':'marka pominięta.'}`,()=>{if(st)S.nm[k]=st;else delete S.nm[k];rysAgent()})}
+ else if(b.id==='zbadaj')zbadaj(S.nowy)
+ else if(b.id==='csv-p'){const t=x=>x?x.toFixed(2).replace('.',','):'';plik('probka-produktow-MAKIETA.csv',[['ID w sklepie','Kod SKU','Nazwa','Kategoria','Cena bieżąca','Cena regularna','Skład (%)','Krój','Kolor','Sprzedaż 4 tyg.','Marża %','Link'],...PIL.map(({x,c})=>[x[1].match(/product-pol-(\d+)/)?.[1]??'','',x[0],KAT[c],t(x[3]),t(x[5]),'','','','','','https://www.pakolorente.com/'+x[1]])]);toast('Pobrano tabelę. Puste kolumny są do uzupełnienia.')}
+ else if(b.id==='wiecej'){ile+=50;rysProd()}
+ else if(b.id==='demo')krok(0);else if(D.t==='dalej')krok(T+1);else if(D.t==='wstecz')krok(T-1);else if(D.t==='koniec')koniec()});
+
+const TOUR=[['start','.modules','Menu: moduły i widoki','Tu wybierasz moduł: Analiza, Decyzje albo Dane. Pod spodem są widoki wybranego modułu. Na telefonie menu otwiera przycisk w górnym pasku.'],
+ ['start','#k-zest','Gotowe zestawienie','Wszystkie kategorie kanału w jednym miejscu: nasza cena, rynek, ostrzeżenie i propozycja. Dziś taki przegląd trwa kilka dni.'],
+ ['rynek','#k-pasma','Marki obok naszej ceny','Każda marka ma swój zakres cen. Pionowa linia to my.'],
+ ['rynek','#k-kanaly','Każdy kanał osobno','Ta sama kategoria w różnych krajach i kanałach. Widać też, gdzie rynek żyje z przecen.'],
+ ['oferta','#k-udzial','Co jest w ofercie konkurencji','Liczba ofert i średnia cena w każdej kategorii. Widać, w czym rynek jest mocny.'],
+ ['oferta','#k-mat','Wełna osobno, poliester osobno','Materiał mocno zmienia cenę. Bez tego podziału porównanie wprowadza w błąd.'],
+ ['marki','#tbl-marki','Kto naprawdę konkuruje','System ocenia po cenie i wielkości oferty, a zespół potwierdza. Marek spoza konkurencji agent dalej nie zbiera, a nowe znajduje sam.'],
+ ['ai','#k-czat','Agent odpowiada na pytania','Zamiast szukać w tabelach, pytasz agenta własnymi słowami. Znajdziesz go na dole menu, w każdym module. Tu działa kilka gotowych pytań.'],
+ ['ceny','#zasady','Twoje zasady','Ustal pozycję względem rynku, minimalną marżę i największą zmianę. Propozycje przeliczą się od razu.'],
+ ['ceny','#lista-cen','Decyduje człowiek','Każda propozycja ma uzasadnienie. Możesz ją zatwierdzić, odrzucić albo wpisać własną cenę.'],
+ ['asort','#strategia','Asortyment i strategia','System pokazuje, czego nam brakuje w ofercie i jak podejść do kanału.'],
+ ['nowy','#k-agent','Wejście na nowy rynek','Podajesz adres sklepu. System zbiera próbkę i przygotowuje raport, a Ty zatwierdzasz marki, podajesz nasze ceny i decydujesz.'],
+ ['kanaly','#k-czyta','AI czyta obce języki','Z opisu na stronie AI wyciąga kategorię, krój, materiał, kolor i cenę. Dzięki temu porównujemy różne kraje tak samo.'],
+ ['kanaly','#k-odczyty','Wątpliwe odczyty','Program sam sprawdza każdy odczyt. Człowiek ogląda tylko te kilka, których nie da się rozstrzygnąć.'],
+ ['projekt','#k-pytania','Teraz Wasza kolej','Te odpowiedzi pomogą dopasować narzędzie do Waszej pracy.']];
+let T=null;
+const cel=i=>$(TOUR[i][1]==='.modules'&&telefon.matches?'.phone-bar':TOUR[i][1]);
+function krok(i){if(i<0)return;if(i>=TOUR.length)return koniec();T=i;const[v,,t,o]=TOUR[i];widok(v);
+ $('#tpop').innerHTML=`<div class="t-glowa"><span>${v==='ai'?'Agent':$(`.views[data-m=${modul}]`).dataset.nazwa} · krok ${i+1} z ${TOUR.length}</span><button class="btn maly cichy" data-t="koniec">Zakończ</button></div><div class="t-postep"><i style="width:${(i+1)/TOUR.length*100}%"></i></div><h3>${t}</h3><p>${o}</p><div class="t-stopka">${i?'<button class="btn maly cichy" data-t="wstecz">Wstecz</button>':''}<span class="t-luz"></span><button class="btn maly glowny" data-t="dalej">${i===TOUR.length-1?'Koniec':'Dalej'}</button></div>`;
+ $('#tpop').hidden=$('#tspot').hidden=false;cel(i).scrollIntoView({block:'center'});ustaw();$('#tpop [data-t=dalej]').focus({preventScroll:true})}
+function ustaw(){if(T===null)return;const r=cel(T).getBoundingClientRect(),s=$('#tspot').style,p=$('#tpop'),top=Math.max(8,r.top-6),dol=Math.min(innerHeight-8,r.bottom+6);
+ s.translate=`${r.left-6}px ${top}px`;s.width=r.width+12+'px';s.height=Math.max(0,dol-top)+'px';
+ const h=p.offsetHeight,y=dol+12+h<innerHeight?dol+12:top-12-h>0?top-12-h:innerHeight-h-16;p.style.translate=innerWidth<=900?`0 ${innerHeight-h}px`:`${Math.min(r.left,innerWidth-p.offsetWidth-16)}px ${y}px`}
+function koniec(){T=null;$('#tpop').hidden=$('#tspot').hidden=true;widok('start')}
+addEventListener('keydown',e=>{if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='b'&&!telefon.matches){e.preventDefault();zwin()}if(e.key==='Escape'){moduly(false);szuflada(false)}});telefon.addEventListener('change',()=>szuflada(false));
+addEventListener('scroll',ustaw,{passive:true});addEventListener('resize',ustaw);
+addEventListener('keydown',e=>{if(T===null)return;if(e.key==='Escape')koniec();if(e.key==='ArrowRight')krok(T+1);if(e.key==='ArrowLeft')krok(T-1)});
+rysuj();
+const h=location.hash.slice(1);if(/^demo/.test(h))krok((+h.split('-')[1]||1)-1);else if($(`[data-v="${CSS.escape(h)}"]`))widok(h);else widok('start');
+}
+</script>
+</body>
+</html>
